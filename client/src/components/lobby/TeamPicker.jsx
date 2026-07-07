@@ -1,24 +1,15 @@
 import { TEAM_ROSTER } from '../../data/teams'
 
-export default function TeamPicker({ selectedIds, onChange }) {
-  function toggle(teamId) {
-    if (selectedIds.includes(teamId)) {
-      onChange(selectedIds.filter((id) => id !== teamId))
-      return
-    }
-    const next = [...selectedIds, teamId]
-    onChange(next.length > 2 ? next.slice(next.length - 2) : next)
-  }
-
+export default function TeamPicker({ teams = TEAM_ROSTER, selectedId, onSelect }) {
   return (
     <div className="grid grid-cols-4 gap-3">
-      {TEAM_ROSTER.map((team) => {
-        const selected = selectedIds.includes(team.id)
+      {teams.map((team) => {
+        const selected = team.id === selectedId
         return (
           <button
             key={team.id}
             type="button"
-            onClick={() => toggle(team.id)}
+            onClick={() => onSelect(team.id)}
             className={`flex flex-col items-center gap-1 rounded-lg border p-3 transition ${
               selected
                 ? 'border-current bg-cyber-panel-light'

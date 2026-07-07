@@ -13,8 +13,8 @@ function broadcastRoomState(io, room) {
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 }
 
-function handleRoomCreate(io, socket, { nickname, avatarId, teamIds } = {}) {
-  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId, teamIds })
+function handleRoomCreate(io, socket, { nickname, avatarId, teamId } = {}) {
+  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId, teamId })
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)

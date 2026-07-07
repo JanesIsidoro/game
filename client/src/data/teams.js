@@ -5,8 +5,6 @@ export const TEAM_ROSTER = [
   { id: 'wraith', name: 'Team Wraith', color: 'var(--color-cyber-muted)' },
 ]
 
-export const DEFAULT_TEAM_IDS = ['sentinel', 'reaper']
-
 export function getTeam(teamId) {
   return TEAM_ROSTER.find((team) => team.id === teamId) ?? TEAM_ROSTER[0]
 }

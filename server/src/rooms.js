@@ -1,5 +1,5 @@
 import { generateRoomId } from './services/idService.js'
-import { DEFAULT_TEAM_IDS, getTeam, isValidTeamId } from './data/teams.js'
+import { TEAM_ROSTER, isValidTeamId } from './data/teams.js'
 import { aggregateTeamScores } from './services/scoringService.js'
 
 const rooms = new Map()
@@ -16,32 +16,21 @@ export function createPlayer({ socketId, nickname, avatarId }) {
   }
 }
 
-function resolveTeamIds(teamIds) {
-  const unique = Array.isArray(teamIds) ? [...new Set(teamIds)].filter(isValidTeamId) : []
-  if (unique.length !== 2) {
-    console.warn(`[rooms] invalid teamIds=${JSON.stringify(teamIds)}, using default pair`)
-    return DEFAULT_TEAM_IDS
-  }
-  return unique
-}
-
-export function createRoom({ hostSocketId, nickname, avatarId, teamIds }) {
+export function createRoom({ hostSocketId, nickname, avatarId, teamId }) {
   const roomId = generateRoomId()
-  const [teamAId, teamBId] = resolveTeamIds(teamIds)
+  const hostTeamId = isValidTeamId(teamId) ? teamId : TEAM_ROSTER[0].id
   const room = {
     roomId,
     hostSocketId,
     screen: 'lobby',
     createdAt: Date.now(),
     players: { [hostSocketId]: createPlayer({ socketId: hostSocketId, nickname, avatarId }) },
-    teams: {
-      [teamAId]: getTeam(teamAId),
-      [teamBId]: getTeam(teamBId),
-    },
+    teams: Object.fromEntries(TEAM_ROSTER.map((team) => [team.id, team])),
     country: null,
     trivia: null,
   }
-  autoAssignTeam(room)
+  room.players[hostSocketId].teamId = hostTeamId
+  refreshTeamScores(room)
   rooms.set(roomId, room)
   return room
 }

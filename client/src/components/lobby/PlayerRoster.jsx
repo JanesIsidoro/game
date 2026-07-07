@@ -12,7 +12,6 @@ export default function PlayerRoster({ players, hostSocketId, teams, isHost, onR
         const Icon = Icons[avatar.icon] ?? Icons.Shield
         const isPlayerHost = player.id === hostSocketId
         const team = teams?.[player.teamId]
-        const otherTeamId = teamIds.find((id) => id !== player.teamId)
         return (
           <li
             key={player.id}
@@ -40,15 +39,18 @@ export default function PlayerRoster({ players, hostSocketId, teams, isHost, onR
               )}
             </div>
             <div className="flex items-center gap-3">
-              {isHost && otherTeamId && (
-                <button
-                  type="button"
-                  onClick={() => onReassign(player.id, otherTeamId)}
-                  className="text-[10px] uppercase tracking-wide text-cyber-muted underline-offset-2 hover:underline"
-                  title={`Move to ${teams[otherTeamId].name}`}
+              {isHost && (
+                <select
+                  value={player.teamId ?? ''}
+                  onChange={(event) => onReassign(player.id, event.target.value)}
+                  className="rounded border border-white/10 bg-cyber-bg px-1.5 py-1 text-[10px] uppercase tracking-wide text-cyber-muted outline-none focus:border-cyber-cyan"
                 >
-                  Move to {teams[otherTeamId].name}
-                </button>
+                  {teamIds.map((id) => (
+                    <option key={id} value={id}>
+                      {teams[id].name}
+                    </option>
+                  ))}
+                </select>
               )}
               <span className={`h-2 w-2 rounded-full ${player.connected ? 'bg-cyber-green' : 'bg-cyber-muted'}`} />
             </div>

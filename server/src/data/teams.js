@@ -1,11 +1,9 @@
 export const TEAM_ROSTER = [
-  { id: 'sentinel', name: 'Team Sentinel', color: '#00e5ff' },
-  { id: 'reaper', name: 'Team Reaper', color: '#ff2657' },
-  { id: 'viper', name: 'Team Viper', color: '#39ff88' },
+  { id: 'pago', name: 'Team Pango', color: '#00e5ff' },
+  { id: 'matua', name: 'Team Matua', color: '#ff2657' },
+  { id: 'mainfreigth', name: 'Team Mainfreigth', color: '#39ff88' },
   { id: 'wraith', name: 'Team Wraith', color: '#7d8aa8' },
 ]
-
-export const DEFAULT_TEAM_IDS = ['sentinel', 'reaper']
 
 export function getTeam(teamId) {
   return TEAM_ROSTER.find((team) => team.id === teamId)
