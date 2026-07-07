@@ -1,5 +1,6 @@
 import { generateRoomId } from './services/idService.js'
 import { DEFAULT_TEAM_IDS, getTeam, isValidTeamId } from './data/teams.js'
+import { aggregateTeamScores } from './services/scoringService.js'
 
 const rooms = new Map()
 
@@ -59,6 +60,12 @@ export function autoAssignTeam(room) {
   const unassignedPlayers = Object.values(room.players).filter((player) => !player.teamId)
   const lastUnassigned = unassignedPlayers[unassignedPlayers.length - 1]
   if (lastUnassigned) lastUnassigned.teamId = targetTeamId
+  refreshTeamScores(room)
+}
+
+export function refreshTeamScores(room) {
+  room.teamScores = aggregateTeamScores(room.players)
+  return room.teamScores
 }
 
 export function getRoom(roomId) {
@@ -95,6 +102,7 @@ export function serializeRoomState(room) {
     createdAt: room.createdAt,
     players: room.players,
     teams: room.teams,
+    teamScores: room.teamScores ?? [],
     country: room.country,
     trivia: room.trivia
       ? {

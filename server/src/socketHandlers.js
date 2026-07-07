@@ -5,6 +5,7 @@ import {
   serializeRoomState,
   reassignHostIfNeeded,
   autoAssignTeam,
+  refreshTeamScores,
 } from './rooms.js'
 import { startCutscene, recordAnswer, teardownRoom } from './gameLoop.js'
 
@@ -66,6 +67,7 @@ function handleTeamReassign(io, socket, { roomId, playerSocketId, teamId } = {})
   if (!player || !room.teams[teamId]) return
 
   player.teamId = teamId
+  refreshTeamScores(room)
   broadcastRoomState(io, room)
 }
 

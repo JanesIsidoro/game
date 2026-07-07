@@ -34,8 +34,7 @@ export function aggregateTeamScores(players) {
     .sort((a, b) => b.teamRankingScore - a.teamRankingScore)
 }
 
-export function determineWinner(players) {
-  const teamScores = aggregateTeamScores(players)
+export function determineWinner(players, teamScores = aggregateTeamScores(players)) {
   const topTeam = teamScores[0] ?? null
 
   const playerList = Object.values(players).sort((a, b) => b.score - a.score)

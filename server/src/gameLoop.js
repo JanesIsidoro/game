@@ -5,9 +5,9 @@ import {
   computeAnswerScore,
   determineWinner,
 } from './services/scoringService.js'
-import { serializeRoomState, sanitizeQuestionForClient, removeRoom } from './rooms.js'
+import { serializeRoomState, sanitizeQuestionForClient, removeRoom, refreshTeamScores } from './rooms.js'
 
-const CUTSCENE_DURATION_MS = 8000
+const CUTSCENE_DURATION_MS = 16000
 const RESULTS_DISPLAY_MS = 4000
 const TOTAL_QUESTIONS = 15
 
@@ -106,6 +106,8 @@ function finalizeQuestion(io, room) {
     results[player.id] = { answerIndex: submission?.answerIndex ?? null, correct, points }
   })
 
+  refreshTeamScores(room)
+
   io.to(room.roomId).emit('question:results', {
     index: currentIndex,
     correctAnswer: question.correctAnswer,
@@ -129,7 +131,7 @@ function finalizeQuestion(io, room) {
 
 function startPodium(io, room) {
   room.screen = 'podium'
-  const result = determineWinner(room.players)
+  const result = determineWinner(room.players, room.teamScores)
 
   io.to(room.roomId).emit('game:podium', {
     players: room.players,

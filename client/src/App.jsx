@@ -1,6 +1,7 @@
 import { useGame } from './context/GameContext'
 import CyberBackground from './components/layout/CyberBackground'
 import ScreenTransition from './components/layout/ScreenTransition'
+import ScoreboardBar from './components/layout/ScoreboardBar'
 import LandingScreen from './components/landing/LandingScreen'
 import LobbyScreen from './components/lobby/LobbyScreen'
 import CutsceneScreen from './components/cutscene/CutsceneScreen'
@@ -23,6 +24,7 @@ export default function App() {
 
   return (
     <CyberBackground>
+      <ScoreboardBar />
       <ScreenTransition screenKey={screen}>
         <ScreenComponent />
       </ScreenTransition>
