@@ -8,8 +8,15 @@ export default function PodiumScreen() {
 
   if (!podium) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm uppercase tracking-widest text-cyber-muted">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 text-sm uppercase tracking-widest text-cyber-muted">
         Tallying final results...
+        <button
+          type="button"
+          onClick={returnToLanding}
+          className="neon-border-cyan rounded-md bg-cyber-cyan px-6 py-3 text-xs font-bold uppercase tracking-wide text-cyber-bg transition hover:brightness-110"
+        >
+          Return to War Room
+        </button>
       </div>
     )
   }

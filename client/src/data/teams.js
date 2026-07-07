@@ -1,8 +1,8 @@
 export const TEAM_ROSTER = [
-  { id: 'sentinel', name: 'Team Sentinel', color: 'var(--color-cyber-cyan)' },
-  { id: 'reaper', name: 'Team Reaper', color: 'var(--color-cyber-red)' },
-  { id: 'viper', name: 'Team Viper', color: 'var(--color-cyber-green)' },
-  { id: 'wraith', name: 'Team Wraith', color: 'var(--color-cyber-muted)' },
+  { id: 'pago', name: 'Team Pango', color: '#00e5ff' },
+  { id: 'matua', name: 'Team Matua', color: '#ff2657' },
+  { id: 'mainfreigth', name: 'Team Mainfreigth', color: '#39ff88' },
+  { id: 'wraith', name: 'Team Wraith', color: '#7d8aa8' },
 ]
 
 export function getTeam(teamId) {
