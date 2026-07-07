@@ -6,6 +6,7 @@ import {
   determineWinner,
 } from './services/scoringService.js'
 import { serializeRoomState, sanitizeQuestionForClient, removeRoom, refreshTeamScores } from './rooms.js'
+import { recordSessionResult } from './services/historyService.js'
 
 const CUTSCENE_DURATION_MS = 16000
 const RESULTS_DISPLAY_MS = 4000
@@ -144,6 +145,14 @@ function startPodium(io, room) {
   })
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
   clearRoomTimer(room.roomId)
+
+  recordSessionResult({
+    roomId: room.roomId,
+    country: room.country,
+    sessionWon: result.sessionWon,
+    teams: room.teams,
+    teamScores: result.teamScores,
+  }).catch((err) => console.error(`[history] failed to persist session ${room.roomId}`, err))
 }
 
 export function teardownRoom(roomId) {
