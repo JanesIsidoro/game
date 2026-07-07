@@ -1,5 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { socket, emitCreateRoom, emitJoinRoom, emitStartMission, emitSubmitAnswer, emitLeaveRoom } from '../services/socket'
+import {
+  socket,
+  emitCreateRoom,
+  emitJoinRoom,
+  emitStartMission,
+  emitSubmitAnswer,
+  emitLeaveRoom,
+  emitReassignTeam,
+} from '../services/socket'
 
 const RoomSyncContext = createContext(null)
 
@@ -53,9 +61,9 @@ export function RoomSyncProvider({ children }) {
     }
   }, [])
 
-  const createRoom = useCallback(({ nickname, avatarId }) => {
+  const createRoom = useCallback(({ nickname, avatarId, teamIds }) => {
     setError(null)
-    emitCreateRoom({ nickname, avatarId })
+    emitCreateRoom({ nickname, avatarId, teamIds })
   }, [])
 
   const joinRoom = useCallback(({ roomId, nickname, avatarId }) => {
@@ -82,6 +90,14 @@ export function RoomSyncProvider({ children }) {
     emitLeaveRoom()
   }, [])
 
+  const reassignTeam = useCallback(
+    (playerSocketId, teamId) => {
+      if (!roomState) return
+      emitReassignTeam({ roomId: roomState.roomId, playerSocketId, teamId })
+    },
+    [roomState],
+  )
+
   const resetLocal = useCallback(() => {
     setRoomState(null)
     setCurrentQuestion(null)
@@ -106,6 +122,7 @@ export function RoomSyncProvider({ children }) {
     startMission,
     submitAnswer,
     leaveRoom,
+    reassignTeam,
     resetLocal,
     clearError,
   }

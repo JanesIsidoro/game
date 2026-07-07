@@ -6,8 +6,8 @@ export const socket = io(SERVER_URL, {
   autoConnect: true,
 })
 
-export function emitCreateRoom({ nickname, avatarId }) {
-  socket.emit('room:create', { nickname, avatarId })
+export function emitCreateRoom({ nickname, avatarId, teamIds }) {
+  socket.emit('room:create', { nickname, avatarId, teamIds })
 }
 
 export function emitJoinRoom({ roomId, nickname, avatarId }) {
@@ -24,4 +24,8 @@ export function emitSubmitAnswer({ roomId, questionIndex, answerIndex }) {
 
 export function emitLeaveRoom() {
   socket.emit('room:leave')
+}
+
+export function emitReassignTeam({ roomId, playerSocketId, teamId }) {
+  socket.emit('team:reassign', { roomId, playerSocketId, teamId })
 }

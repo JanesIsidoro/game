@@ -1,15 +1,18 @@
 import * as Icons from 'lucide-react'
 import { getAvatar } from '../../data/avatars'
 
-export default function PlayerRoster({ players, hostSocketId }) {
+export default function PlayerRoster({ players, hostSocketId, teams, isHost, onReassign }) {
   const playerList = Object.values(players)
+  const teamIds = Object.keys(teams ?? {})
 
   return (
     <ul className="flex flex-col gap-2">
       {playerList.map((player) => {
         const avatar = getAvatar(player.avatarId)
         const Icon = Icons[avatar.icon] ?? Icons.Shield
-        const isHost = player.id === hostSocketId
+        const isPlayerHost = player.id === hostSocketId
+        const team = teams?.[player.teamId]
+        const otherTeamId = teamIds.find((id) => id !== player.teamId)
         return (
           <li
             key={player.id}
@@ -22,13 +25,33 @@ export default function PlayerRoster({ players, hostSocketId }) {
             <div className="flex items-center gap-2">
               <Icon size={18} style={{ color: avatar.color }} />
               <span className="text-sm">{player.nickname}</span>
-              {isHost && (
+              {isPlayerHost && (
                 <span className="rounded bg-cyber-cyan/20 px-1.5 py-0.5 text-[10px] uppercase text-cyber-cyan">
                   General
                 </span>
               )}
+              {team && (
+                <span
+                  className="rounded px-1.5 py-0.5 text-[10px] uppercase"
+                  style={{ color: team.color, backgroundColor: `color-mix(in srgb, ${team.color} 20%, transparent)` }}
+                >
+                  {team.name}
+                </span>
+              )}
             </div>
-            <span className={`h-2 w-2 rounded-full ${player.connected ? 'bg-cyber-green' : 'bg-cyber-muted'}`} />
+            <div className="flex items-center gap-3">
+              {isHost && otherTeamId && (
+                <button
+                  type="button"
+                  onClick={() => onReassign(player.id, otherTeamId)}
+                  className="text-[10px] uppercase tracking-wide text-cyber-muted underline-offset-2 hover:underline"
+                  title={`Move to ${teams[otherTeamId].name}`}
+                >
+                  Move to {teams[otherTeamId].name}
+                </button>
+              )}
+              <span className={`h-2 w-2 rounded-full ${player.connected ? 'bg-cyber-green' : 'bg-cyber-muted'}`} />
+            </div>
           </li>
         )
       })}

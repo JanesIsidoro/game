@@ -15,15 +15,6 @@ export function computeAnswerScore({ correct, timeMs, durationMs = QUESTION_DURA
   return BASE_CORRECT_POINTS + speedBonus
 }
 
-export function assignTeams(players) {
-  const teamIds = ['alpha', 'bravo']
-  const playerIds = Object.keys(players)
-  playerIds.forEach((id, index) => {
-    players[id].teamId = teamIds[index % teamIds.length]
-  })
-  return players
-}
-
 export function aggregateTeamScores(players) {
   const totals = {}
   Object.values(players).forEach((player) => {

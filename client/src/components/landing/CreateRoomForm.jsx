@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { useGame } from '../../context/GameContext'
 import AvatarPicker from '../lobby/AvatarPicker'
+import TeamPicker from '../lobby/TeamPicker'
 import { AVATARS } from '../../data/avatars'
+import { DEFAULT_TEAM_IDS } from '../../data/teams'
 
 export default function CreateRoomForm() {
   const { createRoom } = useGame()
   const [nickname, setNickname] = useState('')
   const [avatarId, setAvatarId] = useState(AVATARS[0].id)
+  const [teamIds, setTeamIds] = useState(DEFAULT_TEAM_IDS)
 
   function handleSubmit(event) {
     event.preventDefault()
-    if (!nickname.trim()) return
-    createRoom({ nickname: nickname.trim(), avatarId })
+    if (!nickname.trim() || teamIds.length !== 2) return
+    createRoom({ nickname: nickname.trim(), avatarId, teamIds })
   }
 
   return (
@@ -32,9 +35,14 @@ export default function CreateRoomForm() {
         <AvatarPicker selectedId={avatarId} onSelect={setAvatarId} />
       </div>
 
+      <div className="flex flex-col gap-2 text-xs uppercase tracking-wide text-cyber-muted">
+        Choose two guardian teams
+        <TeamPicker selectedIds={teamIds} onChange={setTeamIds} />
+      </div>
+
       <button
         type="submit"
-        disabled={!nickname.trim()}
+        disabled={!nickname.trim() || teamIds.length !== 2}
         className="mt-2 rounded-md bg-cyber-cyan py-2.5 text-sm font-bold uppercase tracking-wide text-cyber-bg transition hover:brightness-110 disabled:opacity-40"
       >
         Become the General

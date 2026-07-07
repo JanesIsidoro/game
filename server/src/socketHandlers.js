@@ -4,16 +4,16 @@ import {
   createPlayer,
   serializeRoomState,
   reassignHostIfNeeded,
+  autoAssignTeam,
 } from './rooms.js'
-import { assignTeams } from './services/scoringService.js'
 import { startCutscene, recordAnswer, teardownRoom } from './gameLoop.js'
 
 function broadcastRoomState(io, room) {
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 }
 
-function handleRoomCreate(io, socket, { nickname, avatarId } = {}) {
-  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId })
+function handleRoomCreate(io, socket, { nickname, avatarId, teamIds } = {}) {
+  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId, teamIds })
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)
@@ -32,6 +32,7 @@ function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
   }
 
   room.players[socket.id] = createPlayer({ socketId: socket.id, nickname, avatarId })
+  autoAssignTeam(room)
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)
@@ -49,8 +50,23 @@ function handleMissionStart(io, socket, { roomId } = {}) {
   }
   if (room.screen !== 'lobby') return
 
-  assignTeams(room.players)
   startCutscene(io, room)
+}
+
+function handleTeamReassign(io, socket, { roomId, playerSocketId, teamId } = {}) {
+  const room = getRoom(roomId)
+  if (!room) return
+  if (socket.id !== room.hostSocketId) {
+    socket.emit('error', { message: 'Only the General can reassign fighters.' })
+    return
+  }
+  if (room.screen !== 'lobby') return
+
+  const player = room.players[playerSocketId]
+  if (!player || !room.teams[teamId]) return
+
+  player.teamId = teamId
+  broadcastRoomState(io, room)
 }
 
 function handleAnswerSubmit(socket, { roomId, questionIndex, answerIndex } = {}) {
@@ -86,6 +102,7 @@ export function registerSocketHandlers(io) {
     socket.on('room:create', (payload) => handleRoomCreate(io, socket, payload))
     socket.on('room:join', (payload) => handleRoomJoin(io, socket, payload))
     socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
+    socket.on('team:reassign', (payload) => handleTeamReassign(io, socket, payload))
     socket.on('answer:submit', (payload) => handleAnswerSubmit(socket, payload))
     socket.on('room:leave', () => handleLeaveOrDisconnect(io, socket))
     socket.on('disconnect', () => handleLeaveOrDisconnect(io, socket))

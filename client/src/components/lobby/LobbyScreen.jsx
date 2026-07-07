@@ -5,7 +5,7 @@ import PlayerRoster from './PlayerRoster'
 import GeneralControls from './GeneralControls'
 
 export default function LobbyScreen() {
-  const { roomState, isHost, returnToLanding } = useGame()
+  const { roomState, isHost, returnToLanding, reassignTeam } = useGame()
   if (!roomState) return null
 
   return (
@@ -28,7 +28,13 @@ export default function LobbyScreen() {
         <RoomQrCode roomId={roomState.roomId} />
         <div className="flex flex-col gap-2">
           <p className="text-xs uppercase tracking-widest text-cyber-muted">Fighters Assembled</p>
-          <PlayerRoster players={roomState.players} hostSocketId={roomState.hostSocketId} />
+          <PlayerRoster
+            players={roomState.players}
+            hostSocketId={roomState.hostSocketId}
+            teams={roomState.teams}
+            isHost={isHost}
+            onReassign={reassignTeam}
+          />
         </div>
       </div>
 

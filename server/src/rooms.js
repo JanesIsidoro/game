@@ -1,4 +1,5 @@
 import { generateRoomId } from './services/idService.js'
+import { DEFAULT_TEAM_IDS, getTeam, isValidTeamId } from './data/teams.js'
 
 const rooms = new Map()
 
@@ -14,8 +15,18 @@ export function createPlayer({ socketId, nickname, avatarId }) {
   }
 }
 
-export function createRoom({ hostSocketId, nickname, avatarId }) {
+function resolveTeamIds(teamIds) {
+  const unique = Array.isArray(teamIds) ? [...new Set(teamIds)].filter(isValidTeamId) : []
+  if (unique.length !== 2) {
+    console.warn(`[rooms] invalid teamIds=${JSON.stringify(teamIds)}, using default pair`)
+    return DEFAULT_TEAM_IDS
+  }
+  return unique
+}
+
+export function createRoom({ hostSocketId, nickname, avatarId, teamIds }) {
   const roomId = generateRoomId()
+  const [teamAId, teamBId] = resolveTeamIds(teamIds)
   const room = {
     roomId,
     hostSocketId,
@@ -23,14 +34,31 @@ export function createRoom({ hostSocketId, nickname, avatarId }) {
     createdAt: Date.now(),
     players: { [hostSocketId]: createPlayer({ socketId: hostSocketId, nickname, avatarId }) },
     teams: {
-      alpha: { id: 'alpha', name: 'Team Alpha', color: '#00e5ff' },
-      bravo: { id: 'bravo', name: 'Team Bravo', color: '#ff2657' },
+      [teamAId]: getTeam(teamAId),
+      [teamBId]: getTeam(teamBId),
     },
     country: null,
     trivia: null,
   }
+  autoAssignTeam(room)
   rooms.set(roomId, room)
   return room
+}
+
+// Balanced round-robin: assigns whichever unassigned player was added last to
+// whichever of the room's two teams currently has fewer members (ties go to
+// the first team). Runs incrementally at room creation and each join so team
+// membership is visible in the lobby ahead of mission start.
+export function autoAssignTeam(room) {
+  const teamIds = Object.keys(room.teams)
+  const counts = Object.fromEntries(teamIds.map((id) => [id, 0]))
+  Object.values(room.players).forEach((player) => {
+    if (player.teamId && counts[player.teamId] !== undefined) counts[player.teamId] += 1
+  })
+  const targetTeamId = teamIds.reduce((a, b) => (counts[a] <= counts[b] ? a : b))
+  const unassignedPlayers = Object.values(room.players).filter((player) => !player.teamId)
+  const lastUnassigned = unassignedPlayers[unassignedPlayers.length - 1]
+  if (lastUnassigned) lastUnassigned.teamId = targetTeamId
 }
 
 export function getRoom(roomId) {
