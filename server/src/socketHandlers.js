@@ -1,0 +1,93 @@
+import {
+  createRoom,
+  getRoom,
+  createPlayer,
+  serializeRoomState,
+  reassignHostIfNeeded,
+} from './rooms.js'
+import { assignTeams } from './services/scoringService.js'
+import { startCutscene, recordAnswer, teardownRoom } from './gameLoop.js'
+
+function broadcastRoomState(io, room) {
+  io.to(room.roomId).emit('room:state', serializeRoomState(room))
+}
+
+function handleRoomCreate(io, socket, { nickname, avatarId } = {}) {
+  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId })
+  socket.join(room.roomId)
+  socket.data.roomId = room.roomId
+  broadcastRoomState(io, room)
+}
+
+function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
+  const room = getRoom(roomId)
+
+  if (!room) {
+    socket.emit('error', { message: 'Room not found. Check the code and try again.' })
+    return
+  }
+  if (room.screen !== 'lobby') {
+    socket.emit('error', { message: 'This mission has already launched.' })
+    return
+  }
+
+  room.players[socket.id] = createPlayer({ socketId: socket.id, nickname, avatarId })
+  socket.join(room.roomId)
+  socket.data.roomId = room.roomId
+  broadcastRoomState(io, room)
+}
+
+function handleMissionStart(io, socket, { roomId } = {}) {
+  const room = getRoom(roomId)
+  if (!room) {
+    socket.emit('error', { message: 'Room not found.' })
+    return
+  }
+  if (socket.id !== room.hostSocketId) {
+    socket.emit('error', { message: 'Only the General can launch the mission.' })
+    return
+  }
+  if (room.screen !== 'lobby') return
+
+  assignTeams(room.players)
+  startCutscene(io, room)
+}
+
+function handleAnswerSubmit(socket, { roomId, questionIndex, answerIndex } = {}) {
+  const room = getRoom(roomId)
+  if (!room) return
+  recordAnswer(room, socket.id, { questionIndex, answerIndex })
+  socket.emit('answer:ack', { questionIndex, answerIndex })
+}
+
+function handleLeaveOrDisconnect(io, socket) {
+  const { roomId } = socket.data
+  if (!roomId) return
+
+  const room = getRoom(roomId)
+  if (!room) return
+
+  const player = room.players[socket.id]
+  if (player) player.connected = false
+
+  reassignHostIfNeeded(room)
+
+  const anyoneConnected = Object.values(room.players).some((p) => p.connected)
+  if (!anyoneConnected && room.screen === 'lobby') {
+    teardownRoom(roomId)
+    return
+  }
+
+  broadcastRoomState(io, room)
+}
+
+export function registerSocketHandlers(io) {
+  io.on('connection', (socket) => {
+    socket.on('room:create', (payload) => handleRoomCreate(io, socket, payload))
+    socket.on('room:join', (payload) => handleRoomJoin(io, socket, payload))
+    socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
+    socket.on('answer:submit', (payload) => handleAnswerSubmit(socket, payload))
+    socket.on('room:leave', () => handleLeaveOrDisconnect(io, socket))
+    socket.on('disconnect', () => handleLeaveOrDisconnect(io, socket))
+  })
+}

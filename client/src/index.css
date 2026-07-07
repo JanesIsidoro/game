@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cyber-bg: #05060f;
+  --color-cyber-panel: #0f1729;
+  --color-cyber-panel-light: #141c30;
+  --color-cyber-red: #ff2657;
+  --color-cyber-green: #39ff88;
+  --color-cyber-cyan: #00e5ff;
+  --color-cyber-text: #e8ecf5;
+  --color-cyber-muted: #7d8aa8;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-cyber-bg text-cyber-text font-mono antialiased;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(0, 229, 255, 0.07), transparent 40%),
+    radial-gradient(circle at 80% 0%, rgba(255, 38, 87, 0.07), transparent 40%);
+  background-attachment: fixed;
+}
+
+@keyframes scanline-sweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes glitch {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-1px, 1px);
+  }
+  40% {
+    transform: translate(1px, -1px);
+  }
+  60% {
+    transform: translate(-1px, -1px);
+  }
+  80% {
+    transform: translate(1px, 1px);
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.scanline-overlay {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.035) 0px,
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+.grid-overlay {
+  background-image:
+    linear-gradient(rgba(0, 229, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.text-glitch {
+  animation: glitch 0.28s infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 1.6s ease-in-out infinite;
+}
+
+.neon-border-cyan {
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.4), 0 0 24px rgba(0, 229, 255, 0.15);
+}
+
+.neon-border-red {
+  box-shadow: 0 0 0 1px rgba(255, 38, 87, 0.4), 0 0 24px rgba(255, 38, 87, 0.15);
+}
+
+.neon-border-green {
+  box-shadow: 0 0 0 1px rgba(57, 255, 136, 0.4), 0 0 24px rgba(57, 255, 136, 0.15);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 229, 255, 0.25);
+  border-radius: 4px;
+}
