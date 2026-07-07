@@ -3,14 +3,26 @@ import express from 'express'
 import cors from 'cors'
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
+import path from 'node:path'
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { registerSocketHandlers } from './socketHandlers.js'
 
 const PORT = process.env.PORT || 3001
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173'
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const clientDistPath = path.resolve(__dirname, '../../client/dist')
+const hasClientBuild = fs.existsSync(clientDistPath)
+
 const app = express()
 app.use(cors({ origin: CLIENT_URL }))
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'sandfield-guardians-server' }))
+
+if (hasClientBuild) {
+  // Serves the Vite build so client + server can ship as one deploy (no CORS, one free host).
+  app.use(express.static(clientDistPath))
+}
 
 const httpServer = createServer(app)
 const io = new Server(httpServer, {
@@ -21,6 +33,10 @@ const io = new Server(httpServer, {
 })
 
 registerSocketHandlers(io)
+
+if (hasClientBuild) {
+  app.get('*', (_req, res) => res.sendFile(path.join(clientDistPath, 'index.html')))
+}
 
 httpServer.listen(PORT, () => {
   console.log(`Sandfield Guardians server listening on :${PORT} (client origin: ${CLIENT_URL})`)
