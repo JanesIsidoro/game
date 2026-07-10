@@ -152,6 +152,7 @@ function startPodium(io, room) {
     sessionWon: result.sessionWon,
     teams: room.teams,
     teamScores: result.teamScores,
+    players: room.players,
   }).catch((err) => console.error(`[history] failed to persist session ${room.roomId}`, err))
 }
 

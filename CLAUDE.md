@@ -10,7 +10,8 @@ vaccine and save it.
 
 ## Stack
 
-- `server/` — Node (ESM) + Express + Socket.io. All game state lives in memory (no database).
+- `server/` — Node (ESM) + Express + Socket.io. Live game state lives in memory (no database); finished
+  sessions are persisted to Supabase Postgres (see `services/historyService.js`).
 - `client/` — Vite + React 19 + Tailwind CSS 4 + Socket.io-client + Framer Motion.
 - npm workspaces (root `package.json` lists `server` and `client`) — install once from the repo root.
 
@@ -30,7 +31,9 @@ test scripts configured in either workspace.
 ### Environment variables
 
 - `client/.env` — `VITE_SERVER_URL` (default `http://localhost:3001`)
-- `server/.env` — `PORT` (default `3001`), `CLIENT_URL` (default `http://localhost:5173`, used for CORS)
+- `server/.env` — `PORT` (default `3001`), `CLIENT_URL` (default `http://localhost:5173`, used for CORS),
+  `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` (optional — service_role key, server-side only; when unset,
+  session history falls back to a local `server/data/sessionHistory.json` file instead of Supabase)
 
 ## Architecture
 

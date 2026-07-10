@@ -1,0 +1,39 @@
+-- Sandfield Guardians — session history schema
+-- Run this once in the Supabase SQL editor (Project → SQL Editor → New query).
+
+create table if not exists sessions (
+  id uuid primary key default gen_random_uuid(),
+  room_id text not null,
+  country text,
+  session_won boolean not null default false,
+  finished_at timestamptz not null default now()
+);
+
+create table if not exists team_results (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references sessions(id) on delete cascade,
+  team_id text not null,
+  team_name text,
+  team_total integer not null,
+  member_count integer not null,
+  team_ranking_score integer not null
+);
+
+create table if not exists player_results (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references sessions(id) on delete cascade,
+  nickname text not null,
+  avatar_id text,
+  team_id text,
+  score integer not null
+);
+
+create index if not exists team_results_session_id_idx on team_results(session_id);
+create index if not exists player_results_session_id_idx on player_results(session_id);
+
+-- Server writes go through the service_role key (server/.env), which bypasses
+-- Row Level Security entirely — RLS below only matters if these tables are
+-- ever queried with the anon/public key (e.g. from the client).
+alter table sessions enable row level security;
+alter table team_results enable row level security;
+alter table player_results enable row level security;
