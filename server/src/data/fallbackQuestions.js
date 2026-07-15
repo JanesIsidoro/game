@@ -146,7 +146,13 @@ function shuffle(array) {
   return copy
 }
 
-export function getFallbackQuestions(amount = 15) {
-  const pool = shuffle(FALLBACK_QUESTIONS).slice(0, amount)
+export function getFallbackQuestions(amount = 15, difficulty = 'any') {
+  const shuffled = shuffle(FALLBACK_QUESTIONS)
+  const ordered =
+    difficulty && difficulty !== 'any'
+      ? [...shuffled.filter((q) => q.difficulty === difficulty), ...shuffled.filter((q) => q.difficulty !== difficulty)]
+      : shuffled
+
+  const pool = ordered.slice(0, amount)
   return pool.map((q) => ({ ...q, answers: shuffle(q.answers) }))
 }

@@ -11,6 +11,8 @@ import { recordSessionResult } from './services/historyService.js'
 const CUTSCENE_DURATION_MS = 20000
 const RESULTS_DISPLAY_MS = 4000
 const TOTAL_QUESTIONS = 15
+// One of 'easy', 'medium', 'hard', or 'any' for a mix of all difficulties.
+const QUESTION_DIFFICULTY = 'medium'
 
 // Per-room active setTimeout handles, kept out of the room object so it
 // never accidentally gets serialized/broadcast to clients.
@@ -39,7 +41,7 @@ export async function startCutscene(io, room) {
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 
   const [questions] = await Promise.all([
-    fetchQuestions(TOTAL_QUESTIONS),
+    fetchQuestions(TOTAL_QUESTIONS, QUESTION_DIFFICULTY),
     delay(CUTSCENE_DURATION_MS),
   ])
 

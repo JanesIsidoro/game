@@ -26,25 +26,27 @@ function normalizeQuestion(raw, index) {
   }
 }
 
-export async function fetchQuestions(amount = 15) {
+export async function fetchQuestions(amount = 15, difficulty = 'any') {
+  const difficultyParam = difficulty && difficulty !== 'any' ? `&difficulty=${difficulty}` : ''
+
   try {
-    const response = await fetch(`${OPENTDB_URL}?amount=${amount}&type=multiple`)
+    const response = await fetch(`${OPENTDB_URL}?amount=${amount}&type=multiple${difficultyParam}`)
 
     if (!response.ok) {
       console.warn(`[triviaService] OpenTDB HTTP ${response.status}, using fallback questions`)
-      return getFallbackQuestions(amount)
+      return getFallbackQuestions(amount, difficulty)
     }
 
     const data = await response.json()
 
     if (data.response_code !== 0 || !Array.isArray(data.results) || data.results.length === 0) {
       console.warn(`[triviaService] OpenTDB response_code=${data.response_code}, using fallback questions`)
-      return getFallbackQuestions(amount)
+      return getFallbackQuestions(amount, difficulty)
     }
 
     return data.results.map(normalizeQuestion)
   } catch (error) {
     console.warn('[triviaService] OpenTDB fetch failed, using fallback questions:', error.message)
-    return getFallbackQuestions(amount)
+    return getFallbackQuestions(amount, difficulty)
   }
 }
