@@ -7,6 +7,7 @@ import {
   emitSubmitAnswer,
   emitLeaveRoom,
   emitReassignTeam,
+  emitCreateTeam,
 } from '../services/socket'
 
 const RoomSyncContext = createContext(null)
@@ -18,6 +19,7 @@ export function RoomSyncProvider({ children }) {
   const [questionResults, setQuestionResults] = useState(null)
   const [podium, setPodium] = useState(null)
   const [error, setError] = useState(null)
+  const [teamCatalog, setTeamCatalog] = useState(null)
   const answeredIndexRef = useRef(null)
 
   useEffect(() => {
@@ -41,6 +43,9 @@ export function RoomSyncProvider({ children }) {
     function onError(payload) {
       setError(payload?.message ?? 'Something went wrong.')
     }
+    function onTeamsCatalog(catalog) {
+      setTeamCatalog(catalog)
+    }
 
     socket.on('connect', onConnect)
     socket.on('room:state', onRoomState)
@@ -48,6 +53,7 @@ export function RoomSyncProvider({ children }) {
     socket.on('question:results', onQuestionResults)
     socket.on('game:podium', onPodium)
     socket.on('error', onError)
+    socket.on('teams:catalog', onTeamsCatalog)
 
     if (socket.connected) setPlayerId(socket.id)
 
@@ -58,6 +64,7 @@ export function RoomSyncProvider({ children }) {
       socket.off('question:results', onQuestionResults)
       socket.off('game:podium', onPodium)
       socket.off('error', onError)
+      socket.off('teams:catalog', onTeamsCatalog)
     }
   }, [])
 
@@ -66,10 +73,24 @@ export function RoomSyncProvider({ children }) {
     emitCreateRoom({ nickname, avatarId, teamId })
   }, [])
 
-  const joinRoom = useCallback(({ roomId, nickname, avatarId }) => {
+  const joinRoom = useCallback(({ roomId, nickname, avatarId, teamId }) => {
     setError(null)
-    emitJoinRoom({ roomId, nickname, avatarId })
+    emitJoinRoom({ roomId, nickname, avatarId, teamId })
   }, [])
+
+  const createTeam = useCallback(
+    (name) =>
+      new Promise((resolve, reject) => {
+        emitCreateTeam(name, (response) => {
+          if (response?.error) {
+            reject(new Error(response.error))
+            return
+          }
+          resolve(response.team)
+        })
+      }),
+    [],
+  )
 
   const startMission = useCallback(() => {
     if (!roomState) return
@@ -115,6 +136,7 @@ export function RoomSyncProvider({ children }) {
     questionResults,
     podium,
     error,
+    teamCatalog,
     isHost: Boolean(roomState && playerId && roomState.hostSocketId === playerId),
     hasAnsweredCurrent: currentQuestion ? answeredIndexRef.current === currentQuestion.index : false,
     createRoom,
@@ -123,6 +145,7 @@ export function RoomSyncProvider({ children }) {
     submitAnswer,
     leaveRoom,
     reassignTeam,
+    createTeam,
     resetLocal,
     clearError,
   }

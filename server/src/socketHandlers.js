@@ -6,7 +6,10 @@ import {
   reassignHostIfNeeded,
   autoAssignTeam,
   refreshTeamScores,
+  refreshRoomTeams,
+  getAllRooms,
 } from './rooms.js'
+import { createTeam, getTeamRoster } from './services/teamsService.js'
 import { startCutscene, recordAnswer, teardownRoom } from './gameLoop.js'
 
 function broadcastRoomState(io, room) {
@@ -20,7 +23,7 @@ function handleRoomCreate(io, socket, { nickname, avatarId, teamId } = {}) {
   broadcastRoomState(io, room)
 }
 
-function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
+function handleRoomJoin(io, socket, { roomId, nickname, avatarId, teamId } = {}) {
   const room = getRoom(roomId)
 
   if (!room) {
@@ -33,10 +36,29 @@ function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
   }
 
   room.players[socket.id] = createPlayer({ socketId: socket.id, nickname, avatarId })
-  autoAssignTeam(room)
+  if (teamId && room.teams[teamId]) {
+    room.players[socket.id].teamId = teamId
+    refreshTeamScores(room)
+  } else {
+    autoAssignTeam(room)
+  }
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)
+}
+
+async function handleTeamCreate(io, socket, { name } = {}, ack) {
+  try {
+    const team = await createTeam({ name })
+    getAllRooms().forEach((room) => {
+      refreshRoomTeams(room)
+      broadcastRoomState(io, room)
+    })
+    io.emit('teams:catalog', getTeamRoster())
+    if (typeof ack === 'function') ack({ team })
+  } catch (err) {
+    if (typeof ack === 'function') ack({ error: err.message || 'Could not create team.' })
+  }
 }
 
 function handleMissionStart(io, socket, { roomId } = {}) {
@@ -101,8 +123,10 @@ function handleLeaveOrDisconnect(io, socket) {
 
 export function registerSocketHandlers(io) {
   io.on('connection', (socket) => {
+    socket.emit('teams:catalog', getTeamRoster())
     socket.on('room:create', (payload) => handleRoomCreate(io, socket, payload))
     socket.on('room:join', (payload) => handleRoomJoin(io, socket, payload))
+    socket.on('team:create', (payload, ack) => handleTeamCreate(io, socket, payload, ack))
     socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
     socket.on('team:reassign', (payload) => handleTeamReassign(io, socket, payload))
     socket.on('answer:submit', (payload) => handleAnswerSubmit(socket, payload))

@@ -7,6 +7,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerSocketHandlers } from './socketHandlers.js'
+import { loadTeamRoster } from './services/teamsService.js'
 
 const PORT = process.env.PORT || 3001
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173'
@@ -37,6 +38,8 @@ registerSocketHandlers(io)
 if (hasClientBuild) {
   app.get('*', (_req, res) => res.sendFile(path.join(clientDistPath, 'index.html')))
 }
+
+await loadTeamRoster()
 
 httpServer.listen(PORT, () => {
   console.log(`Sandfield Guardians server listening on :${PORT} (client origin: ${CLIENT_URL})`)

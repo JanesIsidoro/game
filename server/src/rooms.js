@@ -1,5 +1,5 @@
 import { generateRoomId } from './services/idService.js'
-import { TEAM_ROSTER, isValidTeamId } from './data/teams.js'
+import { getTeamRoster, getTeamRosterMap, isValidTeamId } from './services/teamsService.js'
 import { aggregateTeamScores } from './services/scoringService.js'
 
 const rooms = new Map()
@@ -18,14 +18,14 @@ export function createPlayer({ socketId, nickname, avatarId }) {
 
 export function createRoom({ hostSocketId, nickname, avatarId, teamId }) {
   const roomId = generateRoomId()
-  const hostTeamId = isValidTeamId(teamId) ? teamId : TEAM_ROSTER[0].id
+  const hostTeamId = isValidTeamId(teamId) ? teamId : getTeamRoster()[0].id
   const room = {
     roomId,
     hostSocketId,
     screen: 'lobby',
     createdAt: Date.now(),
     players: { [hostSocketId]: createPlayer({ socketId: hostSocketId, nickname, avatarId }) },
-    teams: Object.fromEntries(TEAM_ROSTER.map((team) => [team.id, team])),
+    teams: getTeamRosterMap(),
     country: null,
     trivia: null,
   }
@@ -33,6 +33,16 @@ export function createRoom({ hostSocketId, nickname, avatarId, teamId }) {
   refreshTeamScores(room)
   rooms.set(roomId, room)
   return room
+}
+
+// Re-snapshots room.teams from the current global catalog — called whenever a
+// new team is created so every live room's picker/reassign-dropdown sees it.
+export function refreshRoomTeams(room) {
+  room.teams = getTeamRosterMap()
+}
+
+export function getAllRooms() {
+  return Array.from(rooms.values())
 }
 
 // Balanced round-robin: assigns whichever unassigned player was added last to
