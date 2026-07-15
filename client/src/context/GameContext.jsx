@@ -16,6 +16,7 @@ export function GameProvider({ children }) {
   const [prefillRoomId] = useState(getPrefillRoomIdFromPath)
   const [screenOverride, setScreenOverride] = useState(null) // null | 'streak_reveal'
   const [lastPodiumHandled, setLastPodiumHandled] = useState(null)
+  const [viewScores, setViewScores] = useState(false)
 
   useEffect(() => {
     if (!roomSync.podium || roomSync.podium === lastPodiumHandled) return
@@ -52,6 +53,9 @@ export function GameProvider({ children }) {
     prefillRoomId,
     returnToLanding,
     acknowledgeRevealAndReturn,
+    viewScores,
+    openScores: () => setViewScores(true),
+    closeScores: () => setViewScores(false),
   }
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>

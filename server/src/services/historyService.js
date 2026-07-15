@@ -96,3 +96,75 @@ export async function getSessionHistory() {
   if (error) throw error
   return data
 }
+
+// Supabase rows come back snake_case with nested `team_results`/`player_results`;
+// locally-persisted entries are already the camelCase shape written above.
+function normalizeSession(raw) {
+  if (!('session_won' in raw)) return raw
+
+  return {
+    sessionId: raw.id,
+    finishedAt: raw.finished_at,
+    country: raw.country,
+    sessionWon: raw.session_won,
+    teamResults: (raw.team_results ?? []).map((team) => ({
+      teamId: team.team_id,
+      teamName: team.team_name,
+      teamTotal: team.team_total,
+      memberCount: team.member_count,
+      teamRankingScore: team.team_ranking_score,
+    })),
+    playerResults: (raw.player_results ?? []).map((player) => ({
+      nickname: player.nickname,
+      avatarId: player.avatar_id,
+      teamId: player.team_id,
+      score: player.score,
+    })),
+  }
+}
+
+// Aggregates all-time standings across every finished session. There is no persisted
+// leaderboard table, so this recomputes totals from session history on each request.
+export async function getScoreboard() {
+  const sessions = (await getSessionHistory()).map(normalizeSession)
+
+  const teamMap = new Map()
+  const playerMap = new Map()
+
+  for (const session of sessions) {
+    for (const team of session.teamResults ?? []) {
+      const existing = teamMap.get(team.teamId) ?? {
+        teamId: team.teamId,
+        teamName: team.teamName,
+        totalScore: 0,
+        sessionsPlayed: 0,
+        wins: 0,
+      }
+      existing.teamName = team.teamName ?? existing.teamName
+      existing.totalScore += team.teamRankingScore ?? 0
+      existing.sessionsPlayed += 1
+      if (session.sessionWon) existing.wins += 1
+      teamMap.set(team.teamId, existing)
+    }
+
+    for (const player of session.playerResults ?? []) {
+      const existing = playerMap.get(player.nickname) ?? {
+        nickname: player.nickname,
+        avatarId: player.avatarId,
+        totalScore: 0,
+        sessionsPlayed: 0,
+        bestScore: 0,
+      }
+      existing.avatarId = player.avatarId ?? existing.avatarId
+      existing.totalScore += player.score ?? 0
+      existing.sessionsPlayed += 1
+      existing.bestScore = Math.max(existing.bestScore, player.score ?? 0)
+      playerMap.set(player.nickname, existing)
+    }
+  }
+
+  return {
+    teams: [...teamMap.values()].sort((a, b) => b.totalScore - a.totalScore),
+    players: [...playerMap.values()].sort((a, b) => b.totalScore - a.totalScore),
+  }
+}

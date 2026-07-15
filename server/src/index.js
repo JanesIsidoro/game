@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerSocketHandlers } from './socketHandlers.js'
 import { loadTeamRoster } from './services/teamsService.js'
+import { getScoreboard } from './services/historyService.js'
 
 const PORT = process.env.PORT || 3001
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173'
@@ -19,6 +20,15 @@ const hasClientBuild = fs.existsSync(clientDistPath)
 const app = express()
 app.use(cors({ origin: CLIENT_URL }))
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'sandfield-guardians-server' }))
+
+app.get('/api/scores', async (_req, res) => {
+  try {
+    res.json(await getScoreboard())
+  } catch (err) {
+    console.error('Failed to load scoreboard', err)
+    res.status(500).json({ error: 'Failed to load scoreboard' })
+  }
+})
 
 if (hasClientBuild) {
   // Serves the Vite build so client + server can ship as one deploy (no CORS, one free host).

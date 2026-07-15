@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ShieldAlert } from 'lucide-react'
+import { ShieldAlert, Trophy } from 'lucide-react'
 import { useGame } from '../../context/GameContext'
 import CreateRoomForm from './CreateRoomForm'
 import JoinRoomForm from './JoinRoomForm'
 
 export default function LandingScreen() {
-  const { prefillRoomId, error, clearError } = useGame()
+  const { prefillRoomId, error, clearError, openScores } = useGame()
   const [mode, setMode] = useState(prefillRoomId ? 'join' : 'create')
 
   return (
@@ -57,6 +57,15 @@ export default function LandingScreen() {
 
         {mode === 'create' ? <CreateRoomForm /> : <JoinRoomForm />}
       </div>
+
+      <button
+        type="button"
+        onClick={openScores}
+        className="mt-6 flex items-center gap-2 text-xs uppercase tracking-widest text-cyber-muted transition hover:text-cyber-text"
+      >
+        <Trophy size={14} />
+        View Global Scoreboard
+      </button>
     </div>
   )
 }

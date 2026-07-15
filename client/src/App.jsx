@@ -8,6 +8,7 @@ import CutsceneScreen from './components/cutscene/CutsceneScreen'
 import TriviaScreen from './components/trivia/TriviaScreen'
 import PodiumScreen from './components/podium/PodiumScreen'
 import StreakRevealScreen from './components/streak/StreakRevealScreen'
+import ScoresScreen from './components/scores/ScoresScreen'
 
 const SCREENS = {
   landing: LandingScreen,
@@ -19,13 +20,13 @@ const SCREENS = {
 }
 
 export default function App() {
-  const { screen } = useGame()
-  const ScreenComponent = SCREENS[screen] ?? LandingScreen
+  const { screen, viewScores } = useGame()
+  const ScreenComponent = viewScores ? ScoresScreen : (SCREENS[screen] ?? LandingScreen)
 
   return (
     <CyberBackground>
       <ScoreboardBar />
-      <ScreenTransition screenKey={screen}>
+      <ScreenTransition screenKey={viewScores ? 'scores' : screen}>
         <ScreenComponent />
       </ScreenTransition>
     </CyberBackground>
