@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { ShieldAlert, Trophy } from 'lucide-react'
 import { useGame } from '../../context/GameContext'
+import { usePlayClick } from '../../hooks/useSound'
 import CreateRoomForm from './CreateRoomForm'
 import JoinRoomForm from './JoinRoomForm'
 
 export default function LandingScreen() {
   const { prefillRoomId, error, clearError, openScores } = useGame()
+  const playClick = usePlayClick()
   const [mode, setMode] = useState(prefillRoomId ? 'join' : 'create')
 
   return (
@@ -28,7 +30,10 @@ export default function LandingScreen() {
         <div className="mb-6 grid grid-cols-2 gap-2 rounded-lg bg-cyber-bg/60 p-1">
           <button
             type="button"
-            onClick={() => setMode('create')}
+            onClick={() => {
+              playClick()
+              setMode('create')
+            }}
             className={`rounded-md py-2 text-sm font-semibold uppercase tracking-wide transition ${
               mode === 'create' ? 'bg-cyber-cyan text-cyber-bg' : 'text-cyber-muted hover:text-cyber-text'
             }`}
@@ -37,7 +42,10 @@ export default function LandingScreen() {
           </button>
           <button
             type="button"
-            onClick={() => setMode('join')}
+            onClick={() => {
+              playClick()
+              setMode('join')
+            }}
             className={`rounded-md py-2 text-sm font-semibold uppercase tracking-wide transition ${
               mode === 'join' ? 'bg-cyber-green text-cyber-bg' : 'text-cyber-muted hover:text-cyber-text'
             }`}
@@ -49,7 +57,14 @@ export default function LandingScreen() {
         {error && (
           <div className="mb-4 rounded-md border border-cyber-red/50 bg-cyber-red/10 px-3 py-2 text-xs text-cyber-red">
             {error}
-            <button type="button" onClick={clearError} className="ml-2 underline">
+            <button
+              type="button"
+              onClick={() => {
+                playClick()
+                clearError()
+              }}
+              className="ml-2 underline"
+            >
               dismiss
             </button>
           </div>
@@ -60,7 +75,10 @@ export default function LandingScreen() {
 
       <button
         type="button"
-        onClick={openScores}
+        onClick={() => {
+          playClick()
+          openScores()
+        }}
         className="mt-6 flex items-center gap-2 text-xs uppercase tracking-widest text-cyber-muted transition hover:text-cyber-text"
       >
         <Trophy size={14} />

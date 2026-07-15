@@ -1,10 +1,12 @@
 import { useGame } from '../../context/GameContext'
+import { usePlayClick } from '../../hooks/useSound'
 import TeamPodium from './TeamPodium'
 import GuardianPodium from './GuardianPodium'
 import StreakBanner from './StreakBanner'
 
 export default function PodiumScreen() {
   const { podium, streakRecord, returnToLanding } = useGame()
+  const playClick = usePlayClick()
 
   if (!podium) {
     return (
@@ -12,7 +14,10 @@ export default function PodiumScreen() {
         Tallying final results...
         <button
           type="button"
-          onClick={returnToLanding}
+          onClick={() => {
+            playClick()
+            returnToLanding()
+          }}
           className="neon-border-cyan rounded-md bg-cyber-cyan px-6 py-3 text-xs font-bold uppercase tracking-wide text-cyber-bg transition hover:brightness-110"
         >
           Return to War Room
@@ -40,7 +45,10 @@ export default function PodiumScreen() {
 
       <button
         type="button"
-        onClick={returnToLanding}
+        onClick={() => {
+          playClick()
+          returnToLanding()
+        }}
         className="neon-border-cyan mt-4 rounded-md bg-cyber-cyan px-6 py-3 text-sm font-bold uppercase tracking-wide text-cyber-bg transition hover:brightness-110"
       >
         Return to War Room

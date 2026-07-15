@@ -1,11 +1,13 @@
 import { LogOut } from 'lucide-react'
 import { useGame } from '../../context/GameContext'
+import { usePlayClick } from '../../hooks/useSound'
 import RoomQrCode from './RoomQrCode'
 import PlayerRoster from './PlayerRoster'
 import GeneralControls from './GeneralControls'
 
 export default function LobbyScreen() {
   const { roomState, isHost, returnToLanding, reassignTeam } = useGame()
+  const playClick = usePlayClick()
   if (!roomState) return null
 
   return (
@@ -17,7 +19,10 @@ export default function LobbyScreen() {
         </div>
         <button
           type="button"
-          onClick={returnToLanding}
+          onClick={() => {
+            playClick()
+            returnToLanding()
+          }}
           className="flex items-center gap-1 text-xs uppercase tracking-wide text-cyber-muted transition hover:text-cyber-red"
         >
           <LogOut size={14} /> Leave

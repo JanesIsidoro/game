@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { useRoomSync } from '../../context/RoomSyncContext'
+import { usePlayClick } from '../../hooks/useSound'
 
 export default function TeamPicker({ selectedId, onSelect }) {
   const { teamCatalog, createTeam } = useRoomSync()
+  const playClick = usePlayClick()
   const [newName, setNewName] = useState('')
   const [pending, setPending] = useState(false)
 
   async function handleCreate() {
+    playClick()
     const trimmed = newName.trim()
     if (!trimmed || pending) return
     setPending(true)
@@ -32,7 +35,10 @@ export default function TeamPicker({ selectedId, onSelect }) {
             <button
               key={team.id}
               type="button"
-              onClick={() => onSelect(team.id)}
+              onClick={() => {
+                playClick()
+                onSelect(team.id)
+              }}
               className={`flex flex-col items-center gap-1 rounded-lg border p-3 transition ${
                 selected
                   ? 'border-current bg-cyber-panel-light'

@@ -8,7 +8,7 @@ import {
 import { serializeRoomState, sanitizeQuestionForClient, removeRoom, refreshTeamScores } from './rooms.js'
 import { recordSessionResult } from './services/historyService.js'
 
-const CUTSCENE_DURATION_MS = 16000
+const CUTSCENE_DURATION_MS = 20000
 const RESULTS_DISPLAY_MS = 4000
 const TOTAL_QUESTIONS = 15
 

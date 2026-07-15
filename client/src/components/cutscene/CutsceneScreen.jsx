@@ -1,6 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useGame } from '../../context/GameContext'
+import {
+  playTransmissionBeep,
+  playMapBlip,
+  playSilhouetteTone,
+  playBriefingTone,
+  startAmbientLoop,
+  stopAmbientLoop,
+} from '../../services/soundService'
 import ThreatMap from './ThreatMap'
 import GameMasterSilhouette from './GameMasterSilhouette'
 import BriefingOverlay from './BriefingOverlay'
@@ -8,20 +16,31 @@ import BriefingOverlay from './BriefingOverlay'
 // Roughly matches the server's CUTSCENE_DURATION_MS so the visuals wrap up
 // right as the first question arrives.
 const STEP_DURATIONS_MS = [1500, 2000, 2000, 2500]
+const STEP_SOUNDS = [playMapBlip, playSilhouetteTone, playBriefingTone]
 
 export default function CutsceneScreen() {
   const { roomState } = useGame()
   const [step, setStep] = useState(0)
   const country = roomState?.country
+  const ambientHandleRef = useRef(null)
 
   useEffect(() => {
     setStep(0)
+    playTransmissionBeep()
+    ambientHandleRef.current = startAmbientLoop()
+
     let elapsed = 0
     const timers = STEP_DURATIONS_MS.map((duration, index) => {
       elapsed += duration
-      return setTimeout(() => setStep(index + 1), elapsed)
+      return setTimeout(() => {
+        setStep(index + 1)
+        STEP_SOUNDS[index]()
+      }, elapsed)
     })
-    return () => timers.forEach(clearTimeout)
+    return () => {
+      timers.forEach(clearTimeout)
+      stopAmbientLoop(ambientHandleRef.current)
+    }
   }, [country?.name])
 
   return (

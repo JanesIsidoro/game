@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { useGame } from '../../context/GameContext'
+import { usePlayClick } from '../../hooks/useSound'
 import AvatarPicker from '../lobby/AvatarPicker'
 import TeamPicker from '../lobby/TeamPicker'
 import { AVATARS } from '../../data/avatars'
 
 export default function CreateRoomForm() {
   const { createRoom } = useGame()
+  const playClick = usePlayClick()
   const [nickname, setNickname] = useState('')
   const [avatarId, setAvatarId] = useState(AVATARS[0].id)
   const [teamId, setTeamId] = useState(null)
 
   function handleSubmit(event) {
     event.preventDefault()
+    playClick()
     if (!nickname.trim() || !teamId) return
     createRoom({ nickname: nickname.trim(), avatarId, teamId })
   }

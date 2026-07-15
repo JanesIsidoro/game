@@ -1,7 +1,9 @@
 import * as Icons from 'lucide-react'
+import { usePlayClick } from '../../hooks/useSound'
 import { AVATARS } from '../../data/avatars'
 
 export default function AvatarPicker({ selectedId, onSelect }) {
+  const playClick = usePlayClick()
   return (
     <div className="grid grid-cols-4 gap-3">
       {AVATARS.map((avatar) => {
@@ -11,7 +13,10 @@ export default function AvatarPicker({ selectedId, onSelect }) {
           <button
             key={avatar.id}
             type="button"
-            onClick={() => onSelect(avatar.id)}
+            onClick={() => {
+              playClick()
+              onSelect(avatar.id)
+            }}
             className={`flex flex-col items-center gap-1 rounded-lg border p-3 transition ${
               selected
                 ? 'neon-border-cyan border-cyber-cyan bg-cyber-panel-light'

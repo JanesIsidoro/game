@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Trophy } from 'lucide-react'
 import * as Icons from 'lucide-react'
 import { useGame } from '../../context/GameContext'
+import { usePlayClick } from '../../hooks/useSound'
 import { fetchScoreboard } from '../../services/api'
 import { getAvatar } from '../../data/avatars'
 
 export default function ScoresScreen() {
   const { closeScores } = useGame()
+  const playClick = usePlayClick()
   const [scoreboard, setScoreboard] = useState(null)
   const [error, setError] = useState(null)
 
@@ -29,7 +31,10 @@ export default function ScoresScreen() {
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={closeScores}
+          onClick={() => {
+            playClick()
+            closeScores()
+          }}
           className="flex items-center gap-1 text-xs uppercase tracking-widest text-cyber-muted transition hover:text-cyber-text"
         >
           <ArrowLeft size={16} />
