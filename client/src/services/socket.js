@@ -20,6 +20,10 @@ export function emitCreateTeam(name, callback) {
   socket.emit('team:create', { name }, callback)
 }
 
+export function emitListTeams() {
+  socket.emit('teams:list')
+}
+
 export function emitStartMission(roomId) {
   socket.emit('mission:start', { roomId })
 }

@@ -6,8 +6,7 @@ export default function TeamPicker({ selectedId, onSelect }) {
   const [newName, setNewName] = useState('')
   const [pending, setPending] = useState(false)
 
-  async function handleCreate(event) {
-    event.preventDefault()
+  async function handleCreate() {
     const trimmed = newName.trim()
     if (!trimmed || pending) return
     setPending(true)
@@ -47,22 +46,29 @@ export default function TeamPicker({ selectedId, onSelect }) {
           )
         })}
       </div>
-      <form onSubmit={handleCreate} className="flex gap-2">
+      <div className="flex gap-2">
         <input
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              handleCreate()
+            }
+          }}
           maxLength={24}
           placeholder="New team name"
           className="flex-1 rounded-md border border-white/10 bg-cyber-bg px-3 py-2 text-sm text-cyber-text outline-none focus:border-cyber-cyan"
         />
         <button
-          type="submit"
+          type="button"
+          onClick={handleCreate}
           disabled={!newName.trim() || pending}
           className="rounded-md border border-white/10 px-3 py-2 text-xs uppercase tracking-wide text-cyber-muted transition hover:border-white/30 disabled:opacity-40"
         >
           {pending ? 'Creating…' : 'Create'}
         </button>
-      </form>
+      </div>
     </div>
   )
 }

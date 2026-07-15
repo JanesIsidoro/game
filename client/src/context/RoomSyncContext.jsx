@@ -8,6 +8,7 @@ import {
   emitLeaveRoom,
   emitReassignTeam,
   emitCreateTeam,
+  emitListTeams,
 } from '../services/socket'
 
 const RoomSyncContext = createContext(null)
@@ -54,6 +55,7 @@ export function RoomSyncProvider({ children }) {
     socket.on('game:podium', onPodium)
     socket.on('error', onError)
     socket.on('teams:catalog', onTeamsCatalog)
+    emitListTeams()
 
     if (socket.connected) setPlayerId(socket.id)
 

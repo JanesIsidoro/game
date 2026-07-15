@@ -1,7 +1,7 @@
 export const TEAM_ROSTER = [
-  { id: 'pago', name: 'Team Pango', color: '#00e5ff' },
+  { id: 'pango', name: 'Team Pango', color: '#00e5ff' },
   { id: 'matua', name: 'Team Matua', color: '#ff2657' },
-  { id: 'mainfreigth', name: 'Team Mainfreigth', color: '#39ff88' },
+  { id: 'mainfreigth', name: 'Team Mainfreight', color: '#39ff88' },
   { id: 'wraith', name: 'Team Wraith', color: '#7d8aa8' },
 ]
 

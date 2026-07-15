@@ -123,9 +123,14 @@ function handleLeaveOrDisconnect(io, socket) {
 
 export function registerSocketHandlers(io) {
   io.on('connection', (socket) => {
-    socket.emit('teams:catalog', getTeamRoster())
     socket.on('room:create', (payload) => handleRoomCreate(io, socket, payload))
     socket.on('room:join', (payload) => handleRoomJoin(io, socket, payload))
+    // Client-requested (not pushed on connect): the client's own socket connects
+    // before React mounts its 'teams:catalog' listener, so a server-side push at
+    // connection time can race and be missed. Emits from a client are buffered by
+    // socket.io until the connection is established, so requesting from the
+    // client's mount effect (after its listener is registered) is race-free.
+    socket.on('teams:list', () => socket.emit('teams:catalog', getTeamRoster()))
     socket.on('team:create', (payload, ack) => handleTeamCreate(io, socket, payload, ack))
     socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
     socket.on('team:reassign', (payload) => handleTeamReassign(io, socket, payload))
