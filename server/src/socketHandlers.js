@@ -4,7 +4,6 @@ import {
   createPlayer,
   serializeRoomState,
   reassignHostIfNeeded,
-  autoAssignTeam,
   refreshTeamScores,
   refreshRoomTeams,
   getAllRooms,
@@ -23,7 +22,7 @@ function handleRoomCreate(io, socket, { nickname, avatarId, teamId } = {}) {
   broadcastRoomState(io, room)
 }
 
-function handleRoomJoin(io, socket, { roomId, nickname, avatarId, teamId } = {}) {
+function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
   const room = getRoom(roomId)
 
   if (!room) {
@@ -36,12 +35,8 @@ function handleRoomJoin(io, socket, { roomId, nickname, avatarId, teamId } = {})
   }
 
   room.players[socket.id] = createPlayer({ socketId: socket.id, nickname, avatarId })
-  if (teamId && room.teams[teamId]) {
-    room.players[socket.id].teamId = teamId
-    refreshTeamScores(room)
-  } else {
-    autoAssignTeam(room)
-  }
+  room.players[socket.id].teamId = room.players[room.hostSocketId].teamId
+  refreshTeamScores(room)
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)

@@ -45,23 +45,6 @@ export function getAllRooms() {
   return Array.from(rooms.values())
 }
 
-// Balanced round-robin: assigns whichever unassigned player was added last to
-// whichever of the room's two teams currently has fewer members (ties go to
-// the first team). Runs incrementally at room creation and each join so team
-// membership is visible in the lobby ahead of mission start.
-export function autoAssignTeam(room) {
-  const teamIds = Object.keys(room.teams)
-  const counts = Object.fromEntries(teamIds.map((id) => [id, 0]))
-  Object.values(room.players).forEach((player) => {
-    if (player.teamId && counts[player.teamId] !== undefined) counts[player.teamId] += 1
-  })
-  const targetTeamId = teamIds.reduce((a, b) => (counts[a] <= counts[b] ? a : b))
-  const unassignedPlayers = Object.values(room.players).filter((player) => !player.teamId)
-  const lastUnassigned = unassignedPlayers[unassignedPlayers.length - 1]
-  if (lastUnassigned) lastUnassigned.teamId = targetTeamId
-  refreshTeamScores(room)
-}
-
 export function refreshTeamScores(room) {
   room.teamScores = aggregateTeamScores(room.players)
   return room.teamScores

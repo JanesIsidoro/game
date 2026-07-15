@@ -75,9 +75,9 @@ export function RoomSyncProvider({ children }) {
     emitCreateRoom({ nickname, avatarId, teamId })
   }, [])
 
-  const joinRoom = useCallback(({ roomId, nickname, avatarId, teamId }) => {
+  const joinRoom = useCallback(({ roomId, nickname, avatarId }) => {
     setError(null)
-    emitJoinRoom({ roomId, nickname, avatarId, teamId })
+    emitJoinRoom({ roomId, nickname, avatarId })
   }, [])
 
   const createTeam = useCallback(

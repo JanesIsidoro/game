@@ -12,8 +12,8 @@ export function emitCreateRoom({ nickname, avatarId, teamId }) {
   socket.emit('room:create', { nickname, avatarId, teamId })
 }
 
-export function emitJoinRoom({ roomId, nickname, avatarId, teamId }) {
-  socket.emit('room:join', { roomId, nickname, avatarId, teamId })
+export function emitJoinRoom({ roomId, nickname, avatarId }) {
+  socket.emit('room:join', { roomId, nickname, avatarId })
 }
 
 export function emitCreateTeam(name, callback) {
