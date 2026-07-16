@@ -82,7 +82,6 @@ export function startQuestion(io, room, index) {
 
 export function recordAnswer(room, socketId, { questionIndex, answerIndex }) {
   if (!room.trivia || questionIndex !== room.trivia.currentIndex) return
-  if (room.trivia.pendingAnswers[socketId]) return // first submission wins
   room.trivia.pendingAnswers[socketId] = { answerIndex, submittedAt: Date.now() }
 }
 

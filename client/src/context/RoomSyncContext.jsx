@@ -102,7 +102,6 @@ export function RoomSyncProvider({ children }) {
   const submitAnswer = useCallback(
     (answerIndex) => {
       if (!roomState || !currentQuestion) return
-      if (answeredIndexRef.current === currentQuestion.index) return
       answeredIndexRef.current = currentQuestion.index
       emitSubmitAnswer({ roomId: roomState.roomId, questionIndex: currentQuestion.index, answerIndex })
     },

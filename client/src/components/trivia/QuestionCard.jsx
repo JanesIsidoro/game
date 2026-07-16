@@ -4,7 +4,7 @@ import AnswerButton from './AnswerButton'
 import { useGame } from '../../context/GameContext'
 
 export default function QuestionCard() {
-  const { currentQuestion, questionResults, submitAnswer, hasAnsweredCurrent, playerId } = useGame()
+  const { currentQuestion, questionResults, submitAnswer, playerId } = useGame()
   const [selectedIndex, setSelectedIndex] = useState(null)
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export default function QuestionCard() {
   const myResult = revealed ? questionResults.results[playerId] : null
 
   function handleSelect(index) {
-    if (hasAnsweredCurrent || revealed) return
+    if (revealed) return
     setSelectedIndex(index)
     submitAnswer(index)
   }
@@ -50,7 +50,7 @@ export default function QuestionCard() {
               label={answer}
               index={index}
               selected={selectedIndex === index}
-              disabled={hasAnsweredCurrent || revealed}
+              disabled={revealed}
               revealState={revealState}
               onSelect={handleSelect}
             />
