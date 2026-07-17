@@ -1,4 +1,4 @@
-import { fetchQuestions } from './services/triviaService.js'
+import { fetchQuestionsForSelection } from './services/triviaService.js'
 import { pickRandomCountry } from './data/countries.js'
 import {
   QUESTION_DURATION_MS,
@@ -11,8 +11,8 @@ import { recordSessionResult } from './services/historyService.js'
 const CUTSCENE_DURATION_MS = 20000
 const RESULTS_DISPLAY_MS = 4000
 const TOTAL_QUESTIONS = 15
-// One of 'easy', 'medium', 'hard', or 'any' for a mix of all difficulties.
-const QUESTION_DIFFICULTY = 'medium'
+// Used when the host doesn't pick a difficulty. One of 'easy', 'medium', 'hard'.
+const DEFAULT_DIFFICULTY = 'easy'
 
 // Per-room active setTimeout handles, kept out of the room object so it
 // never accidentally gets serialized/broadcast to clients.
@@ -34,14 +34,14 @@ function clearRoomTimer(roomId) {
   roomTimers.delete(roomId)
 }
 
-export async function startCutscene(io, room) {
+export async function startCutscene(io, room, { difficulty, topics } = {}) {
   room.screen = 'cutscene'
   room.country = pickRandomCountry()
   room.trivia = null
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 
   const [questions] = await Promise.all([
-    fetchQuestions(TOTAL_QUESTIONS, QUESTION_DIFFICULTY),
+    fetchQuestionsForSelection(TOTAL_QUESTIONS, difficulty ?? DEFAULT_DIFFICULTY, topics ?? []),
     delay(CUTSCENE_DURATION_MS),
   ])
 

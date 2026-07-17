@@ -9,7 +9,26 @@ import {
   getAllRooms,
 } from './rooms.js'
 import { createTeam, getTeamRoster } from './services/teamsService.js'
+import { fetchCategories } from './services/triviaService.js'
 import { startCutscene, recordAnswer, teardownRoom } from './gameLoop.js'
+
+const VALID_DIFFICULTIES = new Set(['easy', 'medium', 'hard'])
+const MAX_TOPICS = 5
+
+function sanitizeDifficulty(difficulty) {
+  return VALID_DIFFICULTIES.has(difficulty) ? difficulty : 'easy'
+}
+
+// Topics are OpenTDB category ids sourced live from fetchCategories(), so
+// there's no fixed catalog to validate against here — just coerce to
+// well-formed positive integers, dedupe, and cap the count.
+function sanitizeTopics(topics) {
+  if (!Array.isArray(topics)) return []
+  const ids = topics
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id) && id > 0)
+  return [...new Set(ids)].slice(0, MAX_TOPICS)
+}
 
 function broadcastRoomState(io, room) {
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
@@ -56,7 +75,7 @@ async function handleTeamCreate(io, socket, { name } = {}, ack) {
   }
 }
 
-function handleMissionStart(io, socket, { roomId } = {}) {
+function handleMissionStart(io, socket, { roomId, difficulty, topics } = {}) {
   const room = getRoom(roomId)
   if (!room) {
     socket.emit('error', { message: 'Room not found.' })
@@ -68,7 +87,7 @@ function handleMissionStart(io, socket, { roomId } = {}) {
   }
   if (room.screen !== 'lobby') return
 
-  startCutscene(io, room)
+  startCutscene(io, room, { difficulty: sanitizeDifficulty(difficulty), topics: sanitizeTopics(topics) })
 }
 
 function handleTeamReassign(io, socket, { roomId, playerSocketId, teamId } = {}) {
@@ -126,6 +145,7 @@ export function registerSocketHandlers(io) {
     // socket.io until the connection is established, so requesting from the
     // client's mount effect (after its listener is registered) is race-free.
     socket.on('teams:list', () => socket.emit('teams:catalog', getTeamRoster()))
+    socket.on('topics:list', async () => socket.emit('topics:catalog', await fetchCategories()))
     socket.on('team:create', (payload, ack) => handleTeamCreate(io, socket, payload, ack))
     socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
     socket.on('team:reassign', (payload) => handleTeamReassign(io, socket, payload))

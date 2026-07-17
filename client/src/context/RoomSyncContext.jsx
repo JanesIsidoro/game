@@ -9,6 +9,7 @@ import {
   emitReassignTeam,
   emitCreateTeam,
   emitListTeams,
+  emitListTopics,
 } from '../services/socket'
 
 const RoomSyncContext = createContext(null)
@@ -21,6 +22,7 @@ export function RoomSyncProvider({ children }) {
   const [podium, setPodium] = useState(null)
   const [error, setError] = useState(null)
   const [teamCatalog, setTeamCatalog] = useState(null)
+  const [topicCatalog, setTopicCatalog] = useState(null)
   const answeredIndexRef = useRef(null)
 
   useEffect(() => {
@@ -47,6 +49,9 @@ export function RoomSyncProvider({ children }) {
     function onTeamsCatalog(catalog) {
       setTeamCatalog(catalog)
     }
+    function onTopicsCatalog(catalog) {
+      setTopicCatalog(catalog)
+    }
 
     socket.on('connect', onConnect)
     socket.on('room:state', onRoomState)
@@ -55,7 +60,9 @@ export function RoomSyncProvider({ children }) {
     socket.on('game:podium', onPodium)
     socket.on('error', onError)
     socket.on('teams:catalog', onTeamsCatalog)
+    socket.on('topics:catalog', onTopicsCatalog)
     emitListTeams()
+    emitListTopics()
 
     if (socket.connected) setPlayerId(socket.id)
 
@@ -67,6 +74,7 @@ export function RoomSyncProvider({ children }) {
       socket.off('game:podium', onPodium)
       socket.off('error', onError)
       socket.off('teams:catalog', onTeamsCatalog)
+      socket.off('topics:catalog', onTopicsCatalog)
     }
   }, [])
 
@@ -94,10 +102,13 @@ export function RoomSyncProvider({ children }) {
     [],
   )
 
-  const startMission = useCallback(() => {
-    if (!roomState) return
-    emitStartMission(roomState.roomId)
-  }, [roomState])
+  const startMission = useCallback(
+    ({ difficulty, topics } = {}) => {
+      if (!roomState) return
+      emitStartMission({ roomId: roomState.roomId, difficulty, topics })
+    },
+    [roomState],
+  )
 
   const submitAnswer = useCallback(
     (answerIndex) => {
@@ -138,6 +149,7 @@ export function RoomSyncProvider({ children }) {
     podium,
     error,
     teamCatalog,
+    topicCatalog,
     isHost: Boolean(roomState && playerId && roomState.hostSocketId === playerId),
     hasAnsweredCurrent: currentQuestion ? answeredIndexRef.current === currentQuestion.index : false,
     createRoom,
