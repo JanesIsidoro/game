@@ -1,4 +1,4 @@
--- Sandfield Guardians — session history schema
+-- Terra Guardians — session history schema
 -- Run this once in the Supabase SQL editor (Project → SQL Editor → New query).
 
 create table if not exists sessions (

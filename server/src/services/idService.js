@@ -4,5 +4,5 @@ const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no ambiguous chars (
 const generateRoomSuffix = customAlphabet(ROOM_ALPHABET, 4)
 
 export function generateRoomId() {
-  return `SFG-${generateRoomSuffix()}`
+  return `TG-${generateRoomSuffix()}`
 }

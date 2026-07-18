@@ -19,7 +19,7 @@ const hasClientBuild = fs.existsSync(clientDistPath)
 
 const app = express()
 app.use(cors({ origin: CLIENT_URL }))
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'sandfield-guardians-server' }))
+app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'terra-guardians-server' }))
 
 app.get('/api/scores', async (_req, res) => {
   try {
@@ -52,5 +52,5 @@ if (hasClientBuild) {
 await loadTeamRoster()
 
 httpServer.listen(PORT, () => {
-  console.log(`Sandfield Guardians server listening on :${PORT} (client origin: ${CLIENT_URL})`)
+  console.log(`Terra Guardians server listening on :${PORT} (client origin: ${CLIENT_URL})`)
 })

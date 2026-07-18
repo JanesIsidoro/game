@@ -1,7 +1,7 @@
-# Sandfield Guardians
+# Terra Guardians
 
 Real-time multiplayer trivia game. An evil hacker "Game Master" is conquering the world one country a day —
-Sandfield Guardians answer trivia to build the digital vaccine and save it.
+Terra Guardians answer trivia to build the digital vaccine and save it.
 
 ## Stack
 

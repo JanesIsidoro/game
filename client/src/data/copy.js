@@ -1,7 +1,7 @@
 export const GAME_MASTER_TAUNTS = [
   'You really think fifteen questions can stop me?',
   'Every second you hesitate, my virus spreads further.',
-  'Sandfield Guardians. How... quaint.',
+  'Terra Guardians. How... quaint.',
   'I have conquered nations with less resistance than this.',
   'Answer quickly, Guardians. The vaccine won’t compile itself.',
 ]

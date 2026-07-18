@@ -25,7 +25,7 @@ export default function JoinRoomForm() {
         <input
           value={roomId}
           onChange={(event) => setRoomId(event.target.value.toUpperCase())}
-          placeholder="SFG-7K2Q"
+          placeholder="TG-7K2Q"
           className="rounded-md border border-white/10 bg-cyber-bg px-3 py-2 text-sm uppercase tracking-widest text-cyber-text outline-none focus:border-cyber-green"
         />
       </label>

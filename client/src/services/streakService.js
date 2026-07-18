@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'sandfield:streak'
+const STORAGE_KEY = 'terra:streak'
 
 const DEFAULT_RECORD = {
   currentStreak: 0,

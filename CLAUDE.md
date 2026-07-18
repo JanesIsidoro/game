@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Sandfield Guardians — a real-time multiplayer trivia game. An evil hacker "Game Master" is conquering the
+Terra Guardians — a real-time multiplayer trivia game. An evil hacker "Game Master" is conquering the
 world one country a day; players ("Fighters") answer trivia as a "General" hosts to build the digital
 vaccine and save it.
 
@@ -40,7 +40,7 @@ test scripts configured in either workspace.
 ### Server: rooms are the unit of state
 
 Everything server-side revolves around an in-memory `rooms` Map (`server/src/rooms.js`), keyed by a
-4-char room code (`SFG-XXXX`, ambiguity-free alphabet). A room holds `players` (keyed by socket id),
+4-char room code (`TG-XXXX`, ambiguity-free alphabet). A room holds `players` (keyed by socket id),
 `teams` (fixed `alpha`/`bravo`), the current `screen`, the day's `country`, and (once launched) a `trivia`
 sub-object with questions and per-question submissions.
 

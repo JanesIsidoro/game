@@ -18,7 +18,7 @@ export default function LandingScreen() {
           <span className="text-xs uppercase tracking-[0.3em]">Global Emergency Protocol</span>
         </div>
         <h1 className="text-4xl font-bold tracking-tight text-cyber-text sm:text-5xl">
-          SANDFIELD <span className="text-cyber-cyan">GUARDIANS</span>
+          TERRA <span className="text-cyber-cyan">GUARDIANS</span>
         </h1>
         <p className="max-w-md text-sm text-cyber-muted">
           The Game Master is deploying a tech virus, one country a day. Assemble your War Room and answer the
