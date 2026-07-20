@@ -8,7 +8,7 @@ import {
 import { serializeRoomState, sanitizeQuestionForClient, removeRoom, refreshTeamScores } from './rooms.js'
 import { recordSessionResult } from './services/historyService.js'
 
-const CUTSCENE_DURATION_MS = 20000
+const CUTSCENE_DURATION_MS = 7000
 const RESULTS_DISPLAY_MS = 4000
 const TOTAL_QUESTIONS = 15
 // Used when the host doesn't pick a difficulty. One of 'easy', 'medium', 'hard'.

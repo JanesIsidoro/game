@@ -15,7 +15,7 @@ import BriefingOverlay from './BriefingOverlay'
 
 // Roughly matches the server's CUTSCENE_DURATION_MS so the visuals wrap up
 // right as the first question arrives.
-const STEP_DURATIONS_MS = [1500, 2000, 2000, 2500]
+const STEP_DURATIONS_MS = [1300, 1700, 1700, 2200]
 const STEP_SOUNDS = [playMapBlip, playSilhouetteTone, playBriefingTone]
 
 export default function CutsceneScreen() {
