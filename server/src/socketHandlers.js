@@ -9,7 +9,7 @@ import {
   getAllRooms,
 } from './rooms.js'
 import { createTeam, getTeamRoster } from './services/teamsService.js'
-import { fetchCategories } from './services/triviaService.js'
+import { listProviders, getProvider, DEFAULT_PROVIDER_ID } from './services/triviaProviders.js'
 import { startCutscene, recordAnswer, teardownRoom } from './gameLoop.js'
 
 const VALID_DIFFICULTIES = new Set(['easy', 'medium', 'hard'])
@@ -19,14 +19,18 @@ function sanitizeDifficulty(difficulty) {
   return VALID_DIFFICULTIES.has(difficulty) ? difficulty : 'easy'
 }
 
-// Topics are OpenTDB category ids sourced live from fetchCategories(), so
-// there's no fixed catalog to validate against here — just coerce to
-// well-formed positive integers, dedupe, and cap the count.
+function sanitizeProvider(providerId) {
+  const validIds = new Set(listProviders().map((p) => p.id))
+  return validIds.has(providerId) ? providerId : DEFAULT_PROVIDER_ID
+}
+
+// Topics are category ids sourced live from the selected provider's
+// fetchCategories() — OpenTDB uses numeric ids, The Trivia API uses string
+// slugs — so there's no fixed catalog to validate against here — just coerce
+// to well-formed non-empty strings, dedupe, and cap the count.
 function sanitizeTopics(topics) {
   if (!Array.isArray(topics)) return []
-  const ids = topics
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0)
+  const ids = topics.map((id) => String(id).trim()).filter((id) => id.length > 0)
   return [...new Set(ids)].slice(0, MAX_TOPICS)
 }
 
@@ -75,7 +79,7 @@ async function handleTeamCreate(io, socket, { name } = {}, ack) {
   }
 }
 
-function handleMissionStart(io, socket, { roomId, difficulty, topics } = {}) {
+function handleMissionStart(io, socket, { roomId, difficulty, topics, provider } = {}) {
   const room = getRoom(roomId)
   if (!room) {
     socket.emit('error', { message: 'Room not found.' })
@@ -87,7 +91,11 @@ function handleMissionStart(io, socket, { roomId, difficulty, topics } = {}) {
   }
   if (room.screen !== 'lobby') return
 
-  startCutscene(io, room, { difficulty: sanitizeDifficulty(difficulty), topics: sanitizeTopics(topics) })
+  startCutscene(io, room, {
+    difficulty: sanitizeDifficulty(difficulty),
+    topics: sanitizeTopics(topics),
+    provider: sanitizeProvider(provider),
+  })
 }
 
 function handleTeamReassign(io, socket, { roomId, playerSocketId, teamId } = {}) {
@@ -145,7 +153,10 @@ export function registerSocketHandlers(io) {
     // socket.io until the connection is established, so requesting from the
     // client's mount effect (after its listener is registered) is race-free.
     socket.on('teams:list', () => socket.emit('teams:catalog', getTeamRoster()))
-    socket.on('topics:list', async () => socket.emit('topics:catalog', await fetchCategories()))
+    socket.on('topics:list', async ({ providerId } = {}) =>
+      socket.emit('topics:catalog', await getProvider(sanitizeProvider(providerId)).fetchCategories()),
+    )
+    socket.on('providers:list', () => socket.emit('providers:catalog', listProviders()))
     socket.on('team:create', (payload, ack) => handleTeamCreate(io, socket, payload, ack))
     socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
     socket.on('team:reassign', (payload) => handleTeamReassign(io, socket, payload))

@@ -10,6 +10,7 @@ import {
   emitCreateTeam,
   emitListTeams,
   emitListTopics,
+  emitListProviders,
 } from '../services/socket'
 
 const RoomSyncContext = createContext(null)
@@ -23,6 +24,7 @@ export function RoomSyncProvider({ children }) {
   const [error, setError] = useState(null)
   const [teamCatalog, setTeamCatalog] = useState(null)
   const [topicCatalog, setTopicCatalog] = useState(null)
+  const [providerCatalog, setProviderCatalog] = useState(null)
   const answeredIndexRef = useRef(null)
 
   useEffect(() => {
@@ -52,6 +54,9 @@ export function RoomSyncProvider({ children }) {
     function onTopicsCatalog(catalog) {
       setTopicCatalog(catalog)
     }
+    function onProvidersCatalog(catalog) {
+      setProviderCatalog(catalog)
+    }
 
     socket.on('connect', onConnect)
     socket.on('room:state', onRoomState)
@@ -61,8 +66,10 @@ export function RoomSyncProvider({ children }) {
     socket.on('error', onError)
     socket.on('teams:catalog', onTeamsCatalog)
     socket.on('topics:catalog', onTopicsCatalog)
+    socket.on('providers:catalog', onProvidersCatalog)
     emitListTeams()
     emitListTopics()
+    emitListProviders()
 
     if (socket.connected) setPlayerId(socket.id)
 
@@ -75,6 +82,7 @@ export function RoomSyncProvider({ children }) {
       socket.off('error', onError)
       socket.off('teams:catalog', onTeamsCatalog)
       socket.off('topics:catalog', onTopicsCatalog)
+      socket.off('providers:catalog', onProvidersCatalog)
     }
   }, [])
 
@@ -103,12 +111,14 @@ export function RoomSyncProvider({ children }) {
   )
 
   const startMission = useCallback(
-    ({ difficulty, topics } = {}) => {
+    ({ difficulty, topics, provider } = {}) => {
       if (!roomState) return
-      emitStartMission({ roomId: roomState.roomId, difficulty, topics })
+      emitStartMission({ roomId: roomState.roomId, difficulty, topics, provider })
     },
     [roomState],
   )
+
+  const listTopics = useCallback((providerId) => emitListTopics({ providerId }), [])
 
   const submitAnswer = useCallback(
     (answerIndex) => {
@@ -150,6 +160,8 @@ export function RoomSyncProvider({ children }) {
     error,
     teamCatalog,
     topicCatalog,
+    providerCatalog,
+    listTopics,
     isHost: Boolean(roomState && playerId && roomState.hostSocketId === playerId),
     hasAnsweredCurrent: currentQuestion ? answeredIndexRef.current === currentQuestion.index : false,
     createRoom,

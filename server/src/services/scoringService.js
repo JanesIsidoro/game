@@ -2,7 +2,7 @@ export const TOTAL_QUESTIONS = 15
 export const QUESTION_DURATION_MS = 15000
 export const BASE_CORRECT_POINTS = 100
 export const MAX_SPEED_BONUS = 100
-export const WIN_THRESHOLD = Math.round(0.7 * (BASE_CORRECT_POINTS + MAX_SPEED_BONUS) * TOTAL_QUESTIONS) // 2100
+export const WIN_THRESHOLD = 1000
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max)

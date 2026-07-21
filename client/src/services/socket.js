@@ -24,12 +24,16 @@ export function emitListTeams() {
   socket.emit('teams:list')
 }
 
-export function emitListTopics() {
-  socket.emit('topics:list')
+export function emitListTopics({ providerId } = {}) {
+  socket.emit('topics:list', { providerId })
 }
 
-export function emitStartMission({ roomId, difficulty, topics }) {
-  socket.emit('mission:start', { roomId, difficulty, topics })
+export function emitListProviders() {
+  socket.emit('providers:list')
+}
+
+export function emitStartMission({ roomId, difficulty, topics, provider }) {
+  socket.emit('mission:start', { roomId, difficulty, topics, provider })
 }
 
 export function emitSubmitAnswer({ roomId, questionIndex, answerIndex }) {

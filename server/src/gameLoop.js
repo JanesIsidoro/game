@@ -1,4 +1,4 @@
-import { fetchQuestionsForSelection } from './services/triviaService.js'
+import { getProvider, DEFAULT_PROVIDER_ID } from './services/triviaProviders.js'
 import { pickRandomCountry } from './data/countries.js'
 import {
   QUESTION_DURATION_MS,
@@ -34,14 +34,16 @@ function clearRoomTimer(roomId) {
   roomTimers.delete(roomId)
 }
 
-export async function startCutscene(io, room, { difficulty, topics } = {}) {
+export async function startCutscene(io, room, { difficulty, topics, provider } = {}) {
+  const adapter = getProvider(provider ?? DEFAULT_PROVIDER_ID)
   room.screen = 'cutscene'
   room.country = pickRandomCountry()
+  room.provider = adapter.id
   room.trivia = null
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 
   const [questions] = await Promise.all([
-    fetchQuestionsForSelection(TOTAL_QUESTIONS, difficulty ?? DEFAULT_DIFFICULTY, topics ?? []),
+    adapter.fetchQuestionsForSelection(TOTAL_QUESTIONS, difficulty ?? DEFAULT_DIFFICULTY, topics ?? []),
     delay(CUTSCENE_DURATION_MS),
   ])
 

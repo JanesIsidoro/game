@@ -27,6 +27,7 @@ export function createRoom({ hostSocketId, nickname, avatarId, teamId }) {
     players: { [hostSocketId]: createPlayer({ socketId: hostSocketId, nickname, avatarId }) },
     teams: getTeamRosterMap(),
     country: null,
+    provider: null,
     trivia: null,
   }
   room.players[hostSocketId].teamId = hostTeamId
@@ -86,6 +87,7 @@ export function serializeRoomState(room) {
     teams: room.teams,
     teamScores: room.teamScores ?? [],
     country: room.country,
+    provider: room.provider,
     trivia: room.trivia
       ? {
           currentIndex: room.trivia.currentIndex,
