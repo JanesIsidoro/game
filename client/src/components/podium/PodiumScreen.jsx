@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { useGame } from '../../context/GameContext'
-import { usePlayClick } from '../../hooks/useSound'
+import { usePlayClick, usePlayVictoryFanfare } from '../../hooks/useSound'
 import TeamPodium from './TeamPodium'
 import GuardianPodium from './GuardianPodium'
 import StreakBanner from './StreakBanner'
@@ -7,6 +8,14 @@ import StreakBanner from './StreakBanner'
 export default function PodiumScreen() {
   const { podium, streakRecord, returnToLanding } = useGame()
   const playClick = usePlayClick()
+  const playVictoryFanfare = usePlayVictoryFanfare()
+  const hasPlayedFanfareRef = useRef(false)
+
+  useEffect(() => {
+    if (!podium?.sessionWon || hasPlayedFanfareRef.current) return
+    hasPlayedFanfareRef.current = true
+    playVictoryFanfare()
+  }, [podium, playVictoryFanfare])
 
   if (!podium) {
     return (

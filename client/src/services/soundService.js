@@ -68,6 +68,14 @@ export function playBriefingTone() {
   tone({ freq: 660, endFreq: 990, duration: 0.15, type: 'triangle', gain: 0.22 })
 }
 
+export function playVictoryFanfare() {
+  const notes = [523.25, 659.25, 783.99, 1046.5] // C5, E5, G5, C6
+  notes.forEach((freq, i) => {
+    tone({ freq, duration: 0.28, type: 'triangle', gain: 0.28, delay: i * 0.14 })
+  })
+  tone({ freq: 1046.5, duration: 0.6, type: 'triangle', gain: 0.22, delay: notes.length * 0.14 })
+}
+
 export function startAmbientLoop() {
   if (!ctx) return null
 
