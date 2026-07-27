@@ -123,10 +123,21 @@ function normalizeSession(raw) {
   }
 }
 
-// Aggregates all-time standings across every finished session. There is no persisted
-// leaderboard table, so this recomputes totals from session history on each request.
-export async function getScoreboard() {
-  const sessions = (await getSessionHistory()).map(normalizeSession)
+// Aggregates the day's best single-session score per team/player. There is no persisted
+// leaderboard table, so this recomputes from session history on each request, filtered to
+// the given calendar day.
+//
+// `dateStr` (YYYY-MM-DD) is treated as a UTC calendar day. Sessions carry only a bare epoch-ms
+// timestamp with no timezone, and the caller's "today" is their browser-local day, so a session
+// played near a player's local midnight can land a day off from their expectation. Accepted
+// tradeoff for now — fixing it fully would require the client to also send its UTC offset.
+export async function getDailyScoreboard(dateStr) {
+  const startMs = Date.parse(`${dateStr}T00:00:00.000Z`)
+  const endMs = startMs + 24 * 60 * 60 * 1000
+
+  const sessions = (await getSessionHistory())
+    .map(normalizeSession)
+    .filter((session) => session.finishedAt >= startMs && session.finishedAt < endMs)
 
   const teamMap = new Map()
   const playerMap = new Map()
@@ -136,12 +147,12 @@ export async function getScoreboard() {
       const existing = teamMap.get(team.teamId) ?? {
         teamId: team.teamId,
         teamName: team.teamName,
-        totalScore: 0,
+        bestScore: 0,
         sessionsPlayed: 0,
         wins: 0,
       }
       existing.teamName = team.teamName ?? existing.teamName
-      existing.totalScore += team.teamRankingScore ?? 0
+      existing.bestScore = Math.max(existing.bestScore, team.teamRankingScore ?? 0)
       existing.sessionsPlayed += 1
       if (session.sessionWon) existing.wins += 1
       teamMap.set(team.teamId, existing)
@@ -151,20 +162,18 @@ export async function getScoreboard() {
       const existing = playerMap.get(player.nickname) ?? {
         nickname: player.nickname,
         avatarId: player.avatarId,
-        totalScore: 0,
-        sessionsPlayed: 0,
         bestScore: 0,
+        sessionsPlayed: 0,
       }
       existing.avatarId = player.avatarId ?? existing.avatarId
-      existing.totalScore += player.score ?? 0
-      existing.sessionsPlayed += 1
       existing.bestScore = Math.max(existing.bestScore, player.score ?? 0)
+      existing.sessionsPlayed += 1
       playerMap.set(player.nickname, existing)
     }
   }
 
   return {
-    teams: [...teamMap.values()].sort((a, b) => b.totalScore - a.totalScore),
-    players: [...playerMap.values()].sort((a, b) => b.totalScore - a.totalScore),
+    teams: [...teamMap.values()].sort((a, b) => b.bestScore - a.bestScore),
+    players: [...playerMap.values()].sort((a, b) => b.bestScore - a.bestScore),
   }
 }

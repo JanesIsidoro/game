@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerSocketHandlers } from './socketHandlers.js'
 import { loadTeamRoster } from './services/teamsService.js'
-import { getScoreboard } from './services/historyService.js'
+import { getDailyScoreboard } from './services/historyService.js'
 
 const PORT = process.env.PORT || 3001
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173'
@@ -21,9 +21,15 @@ const app = express()
 app.use(cors({ origin: CLIENT_URL }))
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'terra-guardians-server' }))
 
-app.get('/api/scores', async (_req, res) => {
+app.get('/api/scores', async (req, res) => {
+  const { date } = req.query
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    res.status(400).json({ error: 'A valid date query param (YYYY-MM-DD) is required' })
+    return
+  }
+
   try {
-    res.json(await getScoreboard())
+    res.json(await getDailyScoreboard(date))
   } catch (err) {
     console.error('Failed to load scoreboard', err)
     res.status(500).json({ error: 'Failed to load scoreboard' })

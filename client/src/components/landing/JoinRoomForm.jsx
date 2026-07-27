@@ -3,11 +3,12 @@ import { useGame } from '../../context/GameContext'
 import { usePlayClick } from '../../hooks/useSound'
 import AvatarPicker from '../lobby/AvatarPicker'
 import { AVATARS } from '../../data/avatars'
+import { loadNickname, saveNickname } from '../../services/nicknameService'
 
 export default function JoinRoomForm() {
   const { joinRoom, prefillRoomId } = useGame()
   const playClick = usePlayClick()
-  const [nickname, setNickname] = useState('')
+  const [nickname, setNickname] = useState(() => loadNickname())
   const [roomId, setRoomId] = useState(prefillRoomId || '')
   const [avatarId, setAvatarId] = useState(AVATARS[1].id)
 
@@ -15,6 +16,7 @@ export default function JoinRoomForm() {
     event.preventDefault()
     playClick()
     if (!nickname.trim() || !roomId.trim()) return
+    saveNickname(nickname.trim())
     joinRoom({ roomId: roomId.trim().toUpperCase(), nickname: nickname.trim(), avatarId })
   }
 

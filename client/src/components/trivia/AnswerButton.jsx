@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { usePlayClick } from '../../hooks/useSound'
 
-export default function AnswerButton({ label, index, selected, disabled, revealState, onSelect }) {
+export default function AnswerButton({ label, index, selected, disabled, revealState, count, onSelect }) {
   const playClick = usePlayClick()
   let classes = 'border-white/10 bg-cyber-panel hover:border-cyber-cyan/50'
   if (revealState === 'correct') classes = 'neon-border-green border-cyber-green bg-cyber-green/10'
@@ -19,8 +19,11 @@ export default function AnswerButton({ label, index, selected, disabled, revealS
       className={`flex items-center justify-between gap-2 rounded-lg border px-4 py-3 text-left text-sm transition disabled:cursor-not-allowed ${classes}`}
     >
       <span>{label}</span>
-      {revealState === 'correct' && <Check size={16} className="text-cyber-green" />}
-      {revealState === 'incorrect' && <X size={16} className="text-cyber-red" />}
+      <span className="flex items-center gap-1.5">
+        {count != null && <span className="text-xs font-semibold text-cyber-muted">{count}</span>}
+        {revealState === 'correct' && <Check size={16} className="text-cyber-green" />}
+        {revealState === 'incorrect' && <X size={16} className="text-cyber-red" />}
+      </span>
     </button>
   )
 }

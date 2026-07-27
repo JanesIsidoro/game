@@ -44,8 +44,8 @@ export default function ScoresScreen() {
 
       <div className="flex flex-col items-center gap-2 text-center">
         <Trophy size={28} className="text-cyber-green" />
-        <h1 className="text-3xl font-bold">Global Scoreboard</h1>
-        <p className="max-w-md text-sm text-cyber-muted">All-time standings across every mission fought.</p>
+        <h1 className="text-3xl font-bold">Daily Scoreboard</h1>
+        <p className="max-w-md text-sm text-cyber-muted">Today's best single-mission scores.</p>
       </div>
 
       {error && (
@@ -67,7 +67,7 @@ export default function ScoresScreen() {
                 key={team.teamId}
                 rank={index + 1}
                 label={team.teamName}
-                score={team.totalScore}
+                score={team.bestScore}
                 detail={`${team.wins} won · ${team.sessionsPlayed} played`}
               />
             ))}
@@ -84,8 +84,8 @@ export default function ScoresScreen() {
                   rank={index + 1}
                   icon={Icon}
                   label={player.nickname}
-                  score={player.totalScore}
-                  detail={`best ${player.bestScore} · ${player.sessionsPlayed} played`}
+                  score={player.bestScore}
+                  detail={`${player.sessionsPlayed} played`}
                 />
               )
             })}
@@ -122,5 +122,5 @@ function Row({ rank, label, score, detail, icon: Icon }) {
 }
 
 function EmptyRow() {
-  return <p className="text-center text-xs text-cyber-muted">No missions completed yet.</p>
+  return <p className="text-center text-xs text-cyber-muted">No missions completed today.</p>
 }

@@ -91,6 +91,8 @@ function finalizeQuestion(io, room) {
   const { currentIndex, questions, questionStartedAt, pendingAnswers } = room.trivia
   const question = questions[currentIndex]
   const results = {}
+  const optionCounts = new Array(question.answers.length).fill(0)
+  let noAnswerCount = 0
 
   Object.values(room.players).forEach((player) => {
     const submission = pendingAnswers[player.id]
@@ -108,6 +110,12 @@ function finalizeQuestion(io, room) {
     player.score += points
 
     results[player.id] = { answerIndex: submission?.answerIndex ?? null, correct, points }
+
+    if (submission) {
+      optionCounts[submission.answerIndex] += 1
+    } else {
+      noAnswerCount += 1
+    }
   })
 
   refreshTeamScores(room)
@@ -116,6 +124,8 @@ function finalizeQuestion(io, room) {
     index: currentIndex,
     correctAnswer: question.correctAnswer,
     results,
+    optionCounts,
+    noAnswerCount,
   })
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 

@@ -52,6 +52,7 @@ export default function QuestionCard() {
               selected={selectedIndex === index}
               disabled={revealed}
               revealState={revealState}
+              count={revealed ? questionResults.optionCounts?.[index] : null}
               onSelect={handleSelect}
             />
           )
@@ -61,6 +62,12 @@ export default function QuestionCard() {
       {revealed && (
         <p className="text-center text-sm font-semibold uppercase tracking-wide text-cyber-cyan">
           {myResult?.correct ? `+${myResult.points} points` : 'No points this round'}
+        </p>
+      )}
+
+      {revealed && questionResults.noAnswerCount > 0 && (
+        <p className="text-center text-xs text-cyber-muted">
+          {questionResults.noAnswerCount} player{questionResults.noAnswerCount === 1 ? '' : 's'} ran out of time
         </p>
       )}
     </motion.div>
