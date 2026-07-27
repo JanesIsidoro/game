@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
 import * as Icons from 'lucide-react'
 import { useGame } from '../../context/GameContext'
 import { usePlayClick } from '../../hooks/useSound'
 import { fetchScoreboard } from '../../services/api'
+import { formatDisplayDate, shiftDateStr, todayDateStr } from '../../services/dateUtils'
 import { getAvatar } from '../../data/avatars'
 
 export default function ScoresScreen() {
   const { closeScores } = useGame()
   const playClick = usePlayClick()
+  const [selectedDate, setSelectedDate] = useState(() => todayDateStr())
   const [scoreboard, setScoreboard] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
-    fetchScoreboard()
+    setScoreboard(null)
+    setError(null)
+    fetchScoreboard(selectedDate)
       .then((data) => {
         if (!cancelled) setScoreboard(data)
       })
@@ -24,7 +28,9 @@ export default function ScoresScreen() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [selectedDate])
+
+  const loading = !scoreboard && !error
 
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 px-4 py-12">
@@ -45,7 +51,37 @@ export default function ScoresScreen() {
       <div className="flex flex-col items-center gap-2 text-center">
         <Trophy size={28} className="text-cyber-green" />
         <h1 className="text-3xl font-bold">Daily Scoreboard</h1>
-        <p className="max-w-md text-sm text-cyber-muted">Today's best single-mission scores.</p>
+        <p className="max-w-md text-sm text-cyber-muted">Best single-mission scores for the day.</p>
+      </div>
+
+      <div className="flex items-center justify-center gap-4">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            playClick()
+            setSelectedDate((date) => shiftDateStr(date, -1))
+          }}
+          className="rounded-md border border-white/10 p-1.5 text-cyber-muted transition hover:border-cyber-cyan/50 hover:text-cyber-text disabled:pointer-events-none disabled:opacity-40"
+        >
+          <ChevronLeft size={18} />
+        </button>
+
+        <span className="w-32 text-center text-sm font-semibold uppercase tracking-wide text-cyber-text">
+          {formatDisplayDate(selectedDate)}
+        </span>
+
+        <button
+          type="button"
+          disabled={loading || selectedDate === todayDateStr()}
+          onClick={() => {
+            playClick()
+            setSelectedDate((date) => shiftDateStr(date, 1))
+          }}
+          className="rounded-md border border-white/10 p-1.5 text-cyber-muted transition hover:border-cyber-cyan/50 hover:text-cyber-text disabled:pointer-events-none disabled:opacity-40"
+        >
+          <ChevronRight size={18} />
+        </button>
       </div>
 
       {error && (
@@ -54,7 +90,7 @@ export default function ScoresScreen() {
         </div>
       )}
 
-      {!scoreboard && !error && (
+      {loading && (
         <p className="text-center text-sm uppercase tracking-widest text-cyber-muted">Loading scoreboard...</p>
       )}
 
@@ -122,5 +158,5 @@ function Row({ rank, label, score, detail, icon: Icon }) {
 }
 
 function EmptyRow() {
-  return <p className="text-center text-xs text-cyber-muted">No missions completed today.</p>
+  return <p className="text-center text-xs text-cyber-muted">No missions completed on this day.</p>
 }
