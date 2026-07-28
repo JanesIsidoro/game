@@ -6,22 +6,13 @@ import { useGame } from '../../context/GameContext'
 export default function QuestionCard() {
   const { currentQuestion, questionResults, submitAnswer, playerId } = useGame()
   const [selectedIndex, setSelectedIndex] = useState(null)
-  const [showCorrectAnswer, setShowCorrectAnswer] = useState(false)
 
   useEffect(() => {
     setSelectedIndex(null)
-    setShowCorrectAnswer(false)
   }, [currentQuestion?.index])
 
   const revealed = Boolean(questionResults && questionResults.index === currentQuestion.index)
   const myResult = revealed ? questionResults.results[playerId] : null
-  const totalRespondents = revealed ? Object.keys(questionResults.results).length : 0
-
-  useEffect(() => {
-    if (!revealed) return
-    const timer = setTimeout(() => setShowCorrectAnswer(true), 1200)
-    return () => clearTimeout(timer)
-  }, [revealed])
 
   function handleSelect(index) {
     if (revealed) return
@@ -49,7 +40,7 @@ export default function QuestionCard() {
       <div className="grid gap-3 sm:grid-cols-2">
         {currentQuestion.question.answers.map((answer, index) => {
           let revealState = null
-          if (showCorrectAnswer) {
+          if (revealed) {
             if (answer === questionResults.correctAnswer) revealState = 'correct'
             else if (index === myResult?.answerIndex) revealState = 'incorrect'
           }
@@ -62,14 +53,13 @@ export default function QuestionCard() {
               disabled={revealed}
               revealState={revealState}
               count={revealed ? questionResults.optionCounts?.[index] : null}
-              total={totalRespondents}
               onSelect={handleSelect}
             />
           )
         })}
       </div>
 
-      {showCorrectAnswer && (
+      {revealed && (
         <p className="text-center text-sm font-semibold uppercase tracking-wide text-cyber-cyan">
           {myResult?.correct ? `+${myResult.points} points` : 'No points this round'}
         </p>
