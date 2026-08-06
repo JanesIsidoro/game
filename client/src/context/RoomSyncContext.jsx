@@ -3,6 +3,7 @@ import {
   socket,
   emitCreateRoom,
   emitJoinRoom,
+  emitRejoinRoom,
   emitStartMission,
   emitSubmitAnswer,
   emitLeaveRoom,
@@ -12,8 +13,15 @@ import {
   emitListTopics,
   emitListProviders,
 } from '../services/socket'
+import { getOrCreatePlayerToken, loadActiveRoomId, saveActiveRoomId, clearActiveRoomId } from '../services/sessionService'
+import { loadNickname } from '../services/nicknameService'
 
 const RoomSyncContext = createContext(null)
+
+// One stable id per browser profile, independent of socket.id (which changes
+// on every reconnect) — this is what lets a refreshed client be re-linked to
+// its existing player record instead of showing up as a brand-new fighter.
+const playerToken = getOrCreatePlayerToken()
 
 export function RoomSyncProvider({ children }) {
   const [playerId, setPlayerId] = useState(socket.id ?? null)
@@ -25,6 +33,7 @@ export function RoomSyncProvider({ children }) {
   const [teamCatalog, setTeamCatalog] = useState(null)
   const [topicCatalog, setTopicCatalog] = useState(null)
   const [providerCatalog, setProviderCatalog] = useState(null)
+  const [isReconnecting, setIsReconnecting] = useState(() => Boolean(loadActiveRoomId()))
   const answeredIndexRef = useRef(null)
 
   useEffect(() => {
@@ -33,11 +42,13 @@ export function RoomSyncProvider({ children }) {
     }
     function onRoomState(state) {
       setRoomState(state)
+      saveActiveRoomId(state.roomId)
+      setIsReconnecting(false)
     }
     function onQuestionNew(question) {
       setCurrentQuestion(question)
       setQuestionResults(null)
-      answeredIndexRef.current = null
+      answeredIndexRef.current = question?.alreadyAnswered ? question.index : null
     }
     function onQuestionResults(results) {
       setQuestionResults(results)
@@ -47,6 +58,13 @@ export function RoomSyncProvider({ children }) {
     }
     function onError(payload) {
       setError(payload?.message ?? 'Something went wrong.')
+      // If this error came back while we were attempting to resume a
+      // remembered room, that room is gone/unreachable — stop retrying it
+      // on the next load. Errors from other in-room actions leave it alone.
+      setIsReconnecting((wasReconnecting) => {
+        if (wasReconnecting) clearActiveRoomId()
+        return false
+      })
     }
     function onTeamsCatalog(catalog) {
       setTeamCatalog(catalog)
@@ -71,6 +89,11 @@ export function RoomSyncProvider({ children }) {
     emitListTopics()
     emitListProviders()
 
+    const activeRoomId = loadActiveRoomId()
+    if (activeRoomId) {
+      emitRejoinRoom({ roomId: activeRoomId, playerToken, nickname: loadNickname(), avatarId: undefined })
+    }
+
     if (socket.connected) setPlayerId(socket.id)
 
     return () => {
@@ -88,12 +111,12 @@ export function RoomSyncProvider({ children }) {
 
   const createRoom = useCallback(({ nickname, avatarId, teamId }) => {
     setError(null)
-    emitCreateRoom({ nickname, avatarId, teamId })
+    emitCreateRoom({ nickname, avatarId, teamId, playerToken })
   }, [])
 
   const joinRoom = useCallback(({ roomId, nickname, avatarId }) => {
     setError(null)
-    emitJoinRoom({ roomId, nickname, avatarId })
+    emitJoinRoom({ roomId, nickname, avatarId, playerToken })
   }, [])
 
   const createTeam = useCallback(
@@ -131,6 +154,7 @@ export function RoomSyncProvider({ children }) {
 
   const leaveRoom = useCallback(() => {
     emitLeaveRoom()
+    clearActiveRoomId()
   }, [])
 
   const reassignTeam = useCallback(
@@ -147,6 +171,7 @@ export function RoomSyncProvider({ children }) {
     setQuestionResults(null)
     setPodium(null)
     answeredIndexRef.current = null
+    clearActiveRoomId()
   }, [])
 
   const clearError = useCallback(() => setError(null), [])
@@ -158,6 +183,7 @@ export function RoomSyncProvider({ children }) {
     questionResults,
     podium,
     error,
+    isReconnecting,
     teamCatalog,
     topicCatalog,
     providerCatalog,

@@ -29,10 +29,10 @@ export function GameProvider({ children }) {
   }, [roomSync.podium, lastPodiumHandled])
 
   const screen = useMemo(() => {
-    if (!roomSync.roomState) return 'landing'
+    if (!roomSync.roomState) return roomSync.isReconnecting ? 'reconnecting' : 'landing'
     if (screenOverride === 'streak_reveal') return 'streak_reveal'
     return roomSync.roomState.screen
-  }, [roomSync.roomState, screenOverride])
+  }, [roomSync.roomState, roomSync.isReconnecting, screenOverride])
 
   function returnToLanding() {
     setScreenOverride(null)

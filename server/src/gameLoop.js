@@ -120,13 +120,18 @@ function finalizeQuestion(io, room) {
 
   refreshTeamScores(room)
 
-  io.to(room.roomId).emit('question:results', {
+  const resultsPayload = {
     index: currentIndex,
     correctAnswer: question.correctAnswer,
     results,
     optionCounts,
     noAnswerCount,
-  })
+  }
+  // Kept around (not just emitted) so a player who reconnects during the brief
+  // results-pause window can be handed the same reveal instead of a blank screen.
+  room.trivia.lastResults = resultsPayload
+
+  io.to(room.roomId).emit('question:results', resultsPayload)
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 
   const nextIndex = currentIndex + 1
@@ -147,7 +152,7 @@ function startPodium(io, room) {
   room.screen = 'podium'
   const result = determineWinner(room.players, room.teamScores)
 
-  io.to(room.roomId).emit('game:podium', {
+  const podiumPayload = {
     players: room.players,
     teams: room.teams,
     teamScores: result.teamScores,
@@ -155,7 +160,12 @@ function startPodium(io, room) {
     sessionWon: result.sessionWon,
     topPlayerId: result.topPlayerId,
     country: room.country,
-  })
+  }
+  // The podium screen has no timer, so a player can sit on it for a while —
+  // kept around so a reconnect can replay it instead of dropping to landing.
+  room.lastPodium = podiumPayload
+
+  io.to(room.roomId).emit('game:podium', podiumPayload)
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
   clearRoomTimer(room.roomId)
 

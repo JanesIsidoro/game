@@ -8,12 +8,16 @@ export const socket = io(SERVER_URL, {
   autoConnect: true,
 })
 
-export function emitCreateRoom({ nickname, avatarId, teamId }) {
-  socket.emit('room:create', { nickname, avatarId, teamId })
+export function emitCreateRoom({ nickname, avatarId, teamId, playerToken }) {
+  socket.emit('room:create', { nickname, avatarId, teamId, playerToken })
 }
 
-export function emitJoinRoom({ roomId, nickname, avatarId }) {
-  socket.emit('room:join', { roomId, nickname, avatarId })
+export function emitJoinRoom({ roomId, nickname, avatarId, playerToken }) {
+  socket.emit('room:join', { roomId, nickname, avatarId, playerToken })
+}
+
+export function emitRejoinRoom({ roomId, playerToken, nickname, avatarId }) {
+  socket.emit('room:rejoin', { roomId, playerToken, nickname, avatarId })
 }
 
 export function emitCreateTeam(name, callback) {

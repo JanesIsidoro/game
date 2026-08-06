@@ -4,9 +4,10 @@ import { aggregateTeamScores } from './services/scoringService.js'
 
 const rooms = new Map()
 
-export function createPlayer({ socketId, nickname, avatarId }) {
+export function createPlayer({ socketId, nickname, avatarId, token }) {
   return {
     id: socketId,
+    token: token ?? null,
     nickname: nickname?.trim() || 'Agent',
     avatarId: avatarId || 'default',
     teamId: null,
@@ -16,7 +17,7 @@ export function createPlayer({ socketId, nickname, avatarId }) {
   }
 }
 
-export function createRoom({ hostSocketId, nickname, avatarId, teamId }) {
+export function createRoom({ hostSocketId, nickname, avatarId, teamId, token }) {
   const roomId = generateRoomId()
   const hostTeamId = isValidTeamId(teamId) ? teamId : getTeamRoster()[0].id
   const room = {
@@ -24,7 +25,7 @@ export function createRoom({ hostSocketId, nickname, avatarId, teamId }) {
     hostSocketId,
     screen: 'lobby',
     createdAt: Date.now(),
-    players: { [hostSocketId]: createPlayer({ socketId: hostSocketId, nickname, avatarId }) },
+    players: { [hostSocketId]: createPlayer({ socketId: hostSocketId, nickname, avatarId, token }) },
     teams: getTeamRosterMap(),
     country: null,
     provider: null,
@@ -64,6 +65,36 @@ export function findRoomBySocketId(socketId) {
     if (room.players[socketId]) return room
   }
   return null
+}
+
+export function findPlayerByToken(room, token) {
+  if (!token) return null
+  return Object.values(room.players).find((p) => p.token === token) ?? null
+}
+
+// Re-keys a player's entry in room.players from their old (stale) socket id to
+// their new one after a reconnect, carrying over host status and any in-flight
+// answer for the current question so a refresh mid-question doesn't drop it.
+export function rebindPlayerSocket(room, oldSocketId, newSocketId) {
+  const player = room.players[oldSocketId]
+  if (!player) return null
+
+  delete room.players[oldSocketId]
+  player.id = newSocketId
+  player.connected = true
+  room.players[newSocketId] = player
+
+  if (room.hostSocketId === oldSocketId) {
+    room.hostSocketId = newSocketId
+  }
+
+  const pendingAnswers = room.trivia?.pendingAnswers
+  if (pendingAnswers && oldSocketId in pendingAnswers) {
+    pendingAnswers[newSocketId] = pendingAnswers[oldSocketId]
+    delete pendingAnswers[oldSocketId]
+  }
+
+  return player
 }
 
 export function reassignHostIfNeeded(room) {

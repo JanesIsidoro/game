@@ -3,10 +3,13 @@ import {
   getRoom,
   createPlayer,
   serializeRoomState,
+  sanitizeQuestionForClient,
   reassignHostIfNeeded,
   refreshTeamScores,
   refreshRoomTeams,
   getAllRooms,
+  findPlayerByToken,
+  rebindPlayerSocket,
 } from './rooms.js'
 import { createTeam, getTeamRoster } from './services/teamsService.js'
 import { listProviders, getProvider, DEFAULT_PROVIDER_ID } from './services/triviaProviders.js'
@@ -38,14 +41,14 @@ function broadcastRoomState(io, room) {
   io.to(room.roomId).emit('room:state', serializeRoomState(room))
 }
 
-function handleRoomCreate(io, socket, { nickname, avatarId, teamId } = {}) {
-  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId, teamId })
+function handleRoomCreate(io, socket, { nickname, avatarId, teamId, playerToken } = {}) {
+  const room = createRoom({ hostSocketId: socket.id, nickname, avatarId, teamId, token: playerToken })
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)
 }
 
-function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
+function handleRoomJoin(io, socket, { roomId, nickname, avatarId, playerToken } = {}) {
   const room = getRoom(roomId)
 
   if (!room) {
@@ -57,12 +60,61 @@ function handleRoomJoin(io, socket, { roomId, nickname, avatarId } = {}) {
     return
   }
 
-  room.players[socket.id] = createPlayer({ socketId: socket.id, nickname, avatarId })
+  room.players[socket.id] = createPlayer({ socketId: socket.id, nickname, avatarId, token: playerToken })
   room.players[socket.id].teamId = room.players[room.hostSocketId].teamId
   refreshTeamScores(room)
   socket.join(room.roomId)
   socket.data.roomId = room.roomId
   broadcastRoomState(io, room)
+}
+
+// A returning client (page refresh, dropped connection) presents the stable
+// playerToken it was given on join/create — unlike socket.id, that survives
+// the reconnect — so we can re-link it to its existing player record instead
+// of treating it as a brand-new fighter.
+function handleRoomRejoin(io, socket, { roomId, playerToken, nickname, avatarId } = {}) {
+  const room = getRoom(roomId)
+
+  if (!room) {
+    socket.emit('error', { message: 'Room not found. Check the code and try again.' })
+    return
+  }
+
+  const existingPlayer = findPlayerByToken(room, playerToken)
+
+  if (!existingPlayer) {
+    if (room.screen !== 'lobby') {
+      socket.emit('error', { message: 'This mission has already launched.' })
+      return
+    }
+    handleRoomJoin(io, socket, { roomId, nickname, avatarId, playerToken })
+    return
+  }
+
+  const oldSocketId = existingPlayer.id
+  rebindPlayerSocket(room, oldSocketId, socket.id)
+  refreshTeamScores(room)
+  socket.join(room.roomId)
+  socket.data.roomId = room.roomId
+  broadcastRoomState(io, room)
+
+  if (room.screen === 'trivia' && room.trivia) {
+    if (Date.now() < room.trivia.questionDeadline) {
+      const question = room.trivia.questions[room.trivia.currentIndex]
+      socket.emit('question:new', {
+        index: room.trivia.currentIndex,
+        totalQuestions: room.trivia.questions.length,
+        question: sanitizeQuestionForClient(question),
+        questionStartedAt: room.trivia.questionStartedAt,
+        questionDeadline: room.trivia.questionDeadline,
+        alreadyAnswered: Boolean(room.trivia.pendingAnswers[socket.id]),
+      })
+    } else if (room.trivia.lastResults) {
+      socket.emit('question:results', room.trivia.lastResults)
+    }
+  } else if (room.screen === 'podium' && room.lastPodium) {
+    socket.emit('game:podium', room.lastPodium)
+  }
 }
 
 async function handleTeamCreate(io, socket, { name } = {}, ack) {
@@ -147,6 +199,7 @@ export function registerSocketHandlers(io) {
   io.on('connection', (socket) => {
     socket.on('room:create', (payload) => handleRoomCreate(io, socket, payload))
     socket.on('room:join', (payload) => handleRoomJoin(io, socket, payload))
+    socket.on('room:rejoin', (payload) => handleRoomRejoin(io, socket, payload))
     // Client-requested (not pushed on connect): the client's own socket connects
     // before React mounts its 'teams:catalog' listener, so a server-side push at
     // connection time can race and be missed. Emits from a client are buffered by

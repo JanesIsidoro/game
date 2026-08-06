@@ -2,6 +2,7 @@ import { useGame } from './context/GameContext'
 import CyberBackground from './components/layout/CyberBackground'
 import ScreenTransition from './components/layout/ScreenTransition'
 import LandingScreen from './components/landing/LandingScreen'
+import ReconnectingScreen from './components/landing/ReconnectingScreen'
 import LobbyScreen from './components/lobby/LobbyScreen'
 import CutsceneScreen from './components/cutscene/CutsceneScreen'
 import TriviaScreen from './components/trivia/TriviaScreen'
@@ -11,6 +12,7 @@ import ScoresScreen from './components/scores/ScoresScreen'
 
 const SCREENS = {
   landing: LandingScreen,
+  reconnecting: ReconnectingScreen,
   lobby: LobbyScreen,
   cutscene: CutsceneScreen,
   trivia: TriviaScreen,
