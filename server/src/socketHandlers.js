@@ -174,25 +174,46 @@ function handleAnswerSubmit(socket, { roomId, questionIndex, answerIndex } = {})
   socket.emit('answer:ack', { questionIndex, answerIndex })
 }
 
-function handleLeaveOrDisconnect(io, socket) {
-  const { roomId } = socket.data
-  if (!roomId) return
-
+// Shared by an explicit leave and a dropped connection. Finished (podium) rooms
+// are torn down here too, not just lobby ones — otherwise a room a player
+// deliberately walked away from lingers in memory forever.
+function processPlayerGone(io, roomId, socketId) {
   const room = getRoom(roomId)
   if (!room) return
 
-  const player = room.players[socket.id]
+  const player = room.players[socketId]
   if (player) player.connected = false
 
   reassignHostIfNeeded(room)
 
   const anyoneConnected = Object.values(room.players).some((p) => p.connected)
-  if (!anyoneConnected && room.screen === 'lobby') {
+  if (!anyoneConnected && (room.screen === 'lobby' || room.screen === 'podium')) {
     teardownRoom(roomId)
     return
   }
 
   broadcastRoomState(io, room)
+}
+
+// A dropped connection (network blip, tab close) — socket.io already removes
+// the socket from its rooms internally, so there's no one left to re-broadcast to.
+function handleDisconnect(io, socket) {
+  const { roomId } = socket.data
+  if (!roomId) return
+  processPlayerGone(io, roomId, socket.id)
+}
+
+// A deliberate leave (e.g. "Return to War Room") while the socket stays connected.
+// Must leave the Socket.IO room *before* any broadcast below fires, otherwise the
+// leaving client — still subscribed — receives one more room:state for the room
+// it's trying to exit and its local state gets resurrected right after clearing it.
+function handleRoomLeave(io, socket) {
+  const { roomId } = socket.data
+  if (!roomId) return
+
+  socket.leave(roomId)
+  socket.data.roomId = null
+  processPlayerGone(io, roomId, socket.id)
 }
 
 export function registerSocketHandlers(io) {
@@ -214,7 +235,7 @@ export function registerSocketHandlers(io) {
     socket.on('mission:start', (payload) => handleMissionStart(io, socket, payload))
     socket.on('team:reassign', (payload) => handleTeamReassign(io, socket, payload))
     socket.on('answer:submit', (payload) => handleAnswerSubmit(socket, payload))
-    socket.on('room:leave', () => handleLeaveOrDisconnect(io, socket))
-    socket.on('disconnect', () => handleLeaveOrDisconnect(io, socket))
+    socket.on('room:leave', () => handleRoomLeave(io, socket))
+    socket.on('disconnect', () => handleDisconnect(io, socket))
   })
 }

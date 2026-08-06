@@ -127,12 +127,13 @@ function normalizeSession(raw) {
 // leaderboard table, so this recomputes from session history on each request, filtered to
 // the given calendar day.
 //
-// `dateStr` (YYYY-MM-DD) is treated as a UTC calendar day. Sessions carry only a bare epoch-ms
-// timestamp with no timezone, and the caller's "today" is their browser-local day, so a session
-// played near a player's local midnight can land a day off from their expectation. Accepted
-// tradeoff for now — fixing it fully would require the client to also send its UTC offset.
+// `dateStr` (YYYY-MM-DD) is treated as a calendar day in the server's own local timezone —
+// matching how the client derives "today" from the browser's local date — rather than UTC.
+// Sessions carry only a bare epoch-ms timestamp with no timezone, and players are expected to
+// be in the same region as the server they're connected to, so this keeps "today" in sync
+// between client and server without needing the client to send its UTC offset.
 export async function getDailyScoreboard(dateStr) {
-  const startMs = Date.parse(`${dateStr}T00:00:00.000Z`)
+  const startMs = new Date(`${dateStr}T00:00:00`).getTime()
   const endMs = startMs + 24 * 60 * 60 * 1000
 
   const sessions = (await getSessionHistory())
