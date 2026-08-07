@@ -104,7 +104,10 @@ function normalizeSession(raw) {
 
   return {
     sessionId: raw.id,
-    finishedAt: raw.finished_at,
+    // Supabase returns finished_at as an ISO timestamp string; getDailyScoreboard's day
+    // filter compares against numeric epoch-ms bounds, so this must be converted here —
+    // otherwise every comparison silently evaluates to false and no session ever matches.
+    finishedAt: Date.parse(raw.finished_at),
     country: raw.country,
     sessionWon: raw.session_won,
     teamResults: (raw.team_results ?? []).map((team) => ({
