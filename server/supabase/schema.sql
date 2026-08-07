@@ -16,7 +16,10 @@ create table if not exists team_results (
   team_name text,
   team_total integer not null,
   member_count integer not null,
-  team_ranking_score integer not null
+  team_ranking_score integer not null,
+  easy_points integer not null default 0,
+  medium_points integer not null default 0,
+  hard_points integer not null default 0
 );
 
 create table if not exists player_results (
@@ -25,8 +28,21 @@ create table if not exists player_results (
   nickname text not null,
   avatar_id text,
   team_id text,
-  score integer not null
+  score integer not null,
+  easy_points integer not null default 0,
+  medium_points integer not null default 0,
+  hard_points integer not null default 0
 );
+
+-- Idempotent for databases where these tables already existed before the
+-- easy/medium/hard point breakdown was added — re-running this script upgrades
+-- an existing deployment in place.
+alter table team_results add column if not exists easy_points integer not null default 0;
+alter table team_results add column if not exists medium_points integer not null default 0;
+alter table team_results add column if not exists hard_points integer not null default 0;
+alter table player_results add column if not exists easy_points integer not null default 0;
+alter table player_results add column if not exists medium_points integer not null default 0;
+alter table player_results add column if not exists hard_points integer not null default 0;
 
 create index if not exists team_results_session_id_idx on team_results(session_id);
 create index if not exists player_results_session_id_idx on player_results(session_id);

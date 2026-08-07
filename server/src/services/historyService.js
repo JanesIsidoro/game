@@ -24,7 +24,16 @@ async function recordSessionResultLocal(entry) {
   await writeFile(HISTORY_PATH, JSON.stringify(history, null, 2))
 }
 
-export async function recordSessionResult({ roomId, country, sessionWon, teams, teamScores, players }) {
+export async function recordSessionResult({
+  roomId,
+  country,
+  sessionWon,
+  teams,
+  teamScores,
+  players,
+  playerDifficultyScores = {},
+  teamDifficultyScores = {},
+}) {
   const entry = {
     sessionId: roomId,
     finishedAt: Date.now(),
@@ -36,12 +45,14 @@ export async function recordSessionResult({ roomId, country, sessionWon, teams, 
       teamTotal: team.teamTotal,
       memberCount: team.memberCount,
       teamRankingScore: team.teamRankingScore,
+      difficultyScores: teamDifficultyScores[team.teamId] ?? null,
     })),
     playerResults: Object.values(players ?? {}).map((player) => ({
       nickname: player.nickname,
       avatarId: player.avatarId,
       teamId: player.teamId,
       score: player.score,
+      difficultyScores: playerDifficultyScores[player.id] ?? null,
     })),
   }
 
@@ -66,6 +77,9 @@ export async function recordSessionResult({ roomId, country, sessionWon, teams, 
     team_total: team.teamTotal,
     member_count: team.memberCount,
     team_ranking_score: team.teamRankingScore,
+    easy_points: team.difficultyScores?.easy?.points ?? 0,
+    medium_points: team.difficultyScores?.medium?.points ?? 0,
+    hard_points: team.difficultyScores?.hard?.points ?? 0,
   }))
   const playerRows = entry.playerResults.map((player) => ({
     session_id: session.id,
@@ -73,6 +87,9 @@ export async function recordSessionResult({ roomId, country, sessionWon, teams, 
     avatar_id: player.avatarId,
     team_id: player.teamId,
     score: player.score,
+    easy_points: player.difficultyScores?.easy?.points ?? 0,
+    medium_points: player.difficultyScores?.medium?.points ?? 0,
+    hard_points: player.difficultyScores?.hard?.points ?? 0,
   }))
 
   const [teamInsert, playerInsert] = await Promise.all([
@@ -116,12 +133,22 @@ function normalizeSession(raw) {
       teamTotal: team.team_total,
       memberCount: team.member_count,
       teamRankingScore: team.team_ranking_score,
+      difficultyScores: {
+        easy: { points: team.easy_points ?? 0 },
+        medium: { points: team.medium_points ?? 0 },
+        hard: { points: team.hard_points ?? 0 },
+      },
     })),
     playerResults: (raw.player_results ?? []).map((player) => ({
       nickname: player.nickname,
       avatarId: player.avatar_id,
       teamId: player.team_id,
       score: player.score,
+      difficultyScores: {
+        easy: { points: player.easy_points ?? 0 },
+        medium: { points: player.medium_points ?? 0 },
+        hard: { points: player.hard_points ?? 0 },
+      },
     })),
   }
 }

@@ -34,6 +34,65 @@ export function aggregateTeamScores(players) {
     .sort((a, b) => b.teamRankingScore - a.teamRankingScore)
 }
 
+const DIFFICULTY_LEVELS = ['easy', 'medium', 'hard']
+
+function emptyDifficultyTotals() {
+  return {
+    easy: { points: 0, correct: 0, total: 0 },
+    medium: { points: 0, correct: 0, total: 0 },
+    hard: { points: 0, correct: 0, total: 0 },
+  }
+}
+
+export function computeDifficultyBreakdown(players) {
+  const breakdown = {}
+  Object.values(players).forEach((player) => {
+    const totals = emptyDifficultyTotals()
+    player.answers.forEach((answer) => {
+      const tier = totals[answer.difficulty]
+      if (!tier) return
+      tier.points += answer.points
+      tier.total += 1
+      if (answer.correct) tier.correct += 1
+    })
+    breakdown[player.id] = totals
+  })
+  return breakdown
+}
+
+export function aggregateTeamDifficultyScores(players, playerDifficultyScores) {
+  const sums = {}
+  Object.values(players).forEach((player) => {
+    if (!player.teamId) return
+    const playerTotals = playerDifficultyScores[player.id]
+    if (!playerTotals) return
+    if (!sums[player.teamId]) {
+      sums[player.teamId] = { memberCount: 0, totals: emptyDifficultyTotals() }
+    }
+    const team = sums[player.teamId]
+    team.memberCount += 1
+    DIFFICULTY_LEVELS.forEach((tier) => {
+      team.totals[tier].points += playerTotals[tier].points
+      team.totals[tier].correct += playerTotals[tier].correct
+      team.totals[tier].total += playerTotals[tier].total
+    })
+  })
+
+  const result = {}
+  Object.entries(sums).forEach(([teamId, { memberCount, totals }]) => {
+    const averaged = emptyDifficultyTotals()
+    DIFFICULTY_LEVELS.forEach((tier) => {
+      averaged[tier] = {
+        points: Math.round(totals[tier].points / memberCount),
+        correct: totals[tier].correct,
+        total: totals[tier].total,
+      }
+    })
+    result[teamId] = averaged
+  })
+  return result
+}
+
 export function determineWinner(players, teamScores = aggregateTeamScores(players)) {
   const topTeam = teamScores[0] ?? null
 

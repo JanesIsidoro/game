@@ -3,6 +3,8 @@ import { pickRandomCountry } from './data/countries.js'
 import {
   QUESTION_DURATION_MS,
   computeAnswerScore,
+  computeDifficultyBreakdown,
+  aggregateTeamDifficultyScores,
   determineWinner,
 } from './services/scoringService.js'
 import { serializeRoomState, sanitizeQuestionForClient, removeRoom, refreshTeamScores } from './rooms.js'
@@ -106,6 +108,7 @@ function finalizeQuestion(io, room) {
       correct,
       timeMs,
       points,
+      difficulty: question.difficulty,
     })
     player.score += points
 
@@ -151,6 +154,8 @@ function finalizeQuestion(io, room) {
 function startPodium(io, room) {
   room.screen = 'podium'
   const result = determineWinner(room.players, room.teamScores)
+  const playerDifficultyScores = computeDifficultyBreakdown(room.players)
+  const teamDifficultyScores = aggregateTeamDifficultyScores(room.players, playerDifficultyScores)
 
   const podiumPayload = {
     players: room.players,
@@ -160,6 +165,8 @@ function startPodium(io, room) {
     sessionWon: result.sessionWon,
     topPlayerId: result.topPlayerId,
     country: room.country,
+    playerDifficultyScores,
+    teamDifficultyScores,
   }
   // The podium screen has no timer, so a player can sit on it for a while —
   // kept around so a reconnect can replay it instead of dropping to landing.
@@ -176,6 +183,8 @@ function startPodium(io, room) {
     teams: room.teams,
     teamScores: result.teamScores,
     players: room.players,
+    playerDifficultyScores,
+    teamDifficultyScores,
   }).catch((err) => console.error(`[history] failed to persist session ${room.roomId}`, err))
 }
 

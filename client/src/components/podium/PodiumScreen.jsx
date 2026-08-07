@@ -3,6 +3,7 @@ import { useGame } from '../../context/GameContext'
 import { usePlayClick, usePlayVictoryFanfare } from '../../hooks/useSound'
 import TeamPodium from './TeamPodium'
 import GuardianPodium from './GuardianPodium'
+import DifficultyBreakdown from './DifficultyBreakdown'
 import StreakBanner from './StreakBanner'
 
 export default function PodiumScreen() {
@@ -50,6 +51,13 @@ export default function PodiumScreen() {
 
       <TeamPodium teams={podium.teams} teamScores={podium.teamScores} />
       <GuardianPodium players={podium.players} />
+      <DifficultyBreakdown
+        teams={podium.teams}
+        teamScores={podium.teamScores}
+        teamDifficultyScores={podium.teamDifficultyScores}
+        players={podium.players}
+        playerDifficultyScores={podium.playerDifficultyScores}
+      />
       <StreakBanner record={streakRecord} />
 
       <button
