@@ -15,6 +15,7 @@ import {
 } from '../services/socket'
 import { getOrCreatePlayerToken, loadActiveRoomId, saveActiveRoomId, clearActiveRoomId } from '../services/sessionService'
 import { loadNickname } from '../services/nicknameService'
+import { buildJoinUrl } from '../services/qrService'
 
 const RoomSyncContext = createContext(null)
 
@@ -22,6 +23,12 @@ const RoomSyncContext = createContext(null)
 // on every reconnect) — this is what lets a refreshed client be re-linked to
 // its existing player record instead of showing up as a brand-new fighter.
 const playerToken = getOrCreatePlayerToken()
+
+// Present only when this tab was opened by gamepoolhub's party-vote handoff
+// (window.open(gameUrl + '?hubOrigin=...')). Used to report the created
+// room's join URL back to the hub so voters can be auto-redirected without
+// scanning a new QR code. Absent on a normal, direct visit.
+const hubOrigin = new URLSearchParams(window.location.search).get('hubOrigin')
 
 export function RoomSyncProvider({ children }) {
   const [playerId, setPlayerId] = useState(socket.id ?? null)
@@ -35,6 +42,7 @@ export function RoomSyncProvider({ children }) {
   const [providerCatalog, setProviderCatalog] = useState(null)
   const [isReconnecting, setIsReconnecting] = useState(() => Boolean(loadActiveRoomId()))
   const answeredIndexRef = useRef(null)
+  const hasNotifiedHubRef = useRef(false)
 
   useEffect(() => {
     function onConnect() {
@@ -44,6 +52,14 @@ export function RoomSyncProvider({ children }) {
       setRoomState(state)
       saveActiveRoomId(state.roomId)
       setIsReconnecting(false)
+
+      if (hubOrigin && !hasNotifiedHubRef.current && state.hostSocketId === socket.id) {
+        hasNotifiedHubRef.current = true
+        window.opener?.postMessage(
+          { type: 'GAMEPOOLHUB_ROOM_CREATED', roomCode: state.roomId, joinUrl: buildJoinUrl(state.roomId) },
+          hubOrigin
+        )
+      }
     }
     function onQuestionNew(question) {
       setCurrentQuestion(question)
